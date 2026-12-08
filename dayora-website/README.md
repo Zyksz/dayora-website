@@ -81,3 +81,23 @@ The current design uses CSS illustration, emoji and interface mockups rather tha
 - Keyboard-operable links and buttons.
 - Visible focus can be enhanced further to match your final brand.
 - Reduced-motion media query.
+
+## Product tour video (Remotion)
+
+The 30-second tour on the home page is made in code with [Remotion](https://www.remotion.dev) in `remotion/`.
+Scene order and lengths live in `lib/tour.ts`, which the site's chapter buttons also read.
+
+- `npm run video:studio` opens a live preview editor.
+- `npm run video:render` renders `public/video/dayora-tour.mp4` and the poster `public/video/dayora-tour-poster.jpg`.
+  Re-run it after changing any scene, then commit the two files. Vercel only serves them; it never renders.
+
+Remotion is free for individuals and companies of up to 3 people; larger teams need a company licence.
+
+## Icons
+
+`app/icon.svg` is the source. After editing it, run `npm run icons` to regenerate `app/favicon.ico` and `app/apple-icon.png`.
+
+## Interactive components
+
+UI effects in `components/reactbits/` come from [React Bits](https://reactbits.dev) (MIT + Commons Clause).
+The 3D hero phone and pop-up card are built with three.js / React Three Fiber in `components/three/`.
