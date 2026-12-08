@@ -75,7 +75,6 @@ export function VideoSection() {
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             aria-label="Dayora product tour video"
           >
-            <source src="/video/dayora-tour.webm" type="video/webm" />
             <source src="/video/dayora-tour.mp4" type="video/mp4" />
           </video>
           <div className="video-controls">

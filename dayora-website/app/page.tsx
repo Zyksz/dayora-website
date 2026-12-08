@@ -35,7 +35,7 @@ export default function HomePage() {
         <CTASection />
       </main>
       <Footer />
-      <GradualBlur target="page" position="bottom" height="4.5rem" strength={1.6} layers={6} curve="bezier" zIndex={40} />
+      <GradualBlur target="page" position="bottom" height="3rem" strength={0.8} layers={5} curve="bezier" zIndex={40} />
     </>
   );
 }

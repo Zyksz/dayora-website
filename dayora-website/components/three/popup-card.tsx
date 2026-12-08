@@ -15,7 +15,8 @@ export type CardTemplate = {
   pop: "balloons" | "cake" | "hearts" | "stars";
 };
 
-const W = 3.2;
+export const CARD_W = 3.2;
+const W = CARD_W;
 const H = 4.4;
 
 function makeTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) {
@@ -187,21 +188,29 @@ const starShape = (() => {
   return s;
 })();
 
-function Card({ template, open }: { template: CardTemplate; open: boolean }) {
+/**
+ * The card model, with its spine at x = 0. On the site it eases open/closed and follows the
+ * pointer; in the Remotion video `progress` (0–1) and `tilt` are passed in per frame instead.
+ */
+export function CardModel({ template, open = false, progress, tilt }: { template: CardTemplate; open?: boolean; progress?: number; tilt?: [number, number] }) {
   const tex = useTextures(template);
   const hinge = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
-  const amount = useRef(0);
+  const amount = useRef(progress ?? 0);
 
   useFrame((state, delta) => {
-    amount.current = THREE.MathUtils.damp(amount.current, open ? 1 : 0, 2.6, delta);
+    amount.current = progress ?? THREE.MathUtils.damp(amount.current, open ? 1 : 0, 2.6, delta);
     const k = amount.current;
     if (hinge.current) hinge.current.rotation.y = -k * Math.PI * 0.92;
     if (root.current) {
       // Slide right while opening so the open card stays centred.
       root.current.position.x = THREE.MathUtils.lerp(0, W / 2, k);
-      root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, -0.18 + state.pointer.x * 0.25, 3, delta);
-      root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, 0.08 - state.pointer.y * 0.12, 3, delta);
+      if (tilt) {
+        root.current.rotation.set(tilt[0], tilt[1], 0);
+      } else {
+        root.current.rotation.y = THREE.MathUtils.damp(root.current.rotation.y, -0.18 + state.pointer.x * 0.25, 3, delta);
+        root.current.rotation.x = THREE.MathUtils.damp(root.current.rotation.x, 0.08 - state.pointer.y * 0.12, 3, delta);
+      }
     }
   });
 
@@ -214,7 +223,7 @@ function Card({ template, open }: { template: CardTemplate; open: boolean }) {
         <meshStandardMaterial attach="material-1" color={template.inside} />
         <meshStandardMaterial attach="material-2" color={template.inside} />
         <meshStandardMaterial attach="material-3" color={template.inside} />
-        <meshStandardMaterial attach="material-4" map={tex.right} emissiveMap={tex.right} emissive="#ffffff" emissiveIntensity={0.85} roughness={0.9} />
+        <meshBasicMaterial attach="material-4" map={tex.right} toneMapped={false} />
         <meshStandardMaterial attach="material-5" color={template.cover[1]} />
       </mesh>
       <group position={[W / 2, 0, 0.02]}>
@@ -229,7 +238,7 @@ function Card({ template, open }: { template: CardTemplate; open: boolean }) {
           <meshStandardMaterial attach="material-2" color={template.cover[0]} />
           <meshStandardMaterial attach="material-3" color={template.cover[0]} />
           <meshStandardMaterial attach="material-4" map={tex.cover} emissiveMap={tex.cover} emissive="#ffffff" emissiveIntensity={0.35} roughness={0.7} />
-          <meshStandardMaterial attach="material-5" map={tex.left} emissiveMap={tex.left} emissive="#ffffff" emissiveIntensity={0.85} roughness={0.9} />
+          <meshBasicMaterial attach="material-5" map={tex.left} toneMapped={false} />
         </mesh>
       </group>
     </group>
@@ -243,7 +252,7 @@ export default function PopupCardCanvas({ template, open }: { template: CardTemp
       <directionalLight position={[4, 6, 8]} intensity={1.3} />
       <Float speed={1.4} rotationIntensity={0.15} floatIntensity={0.4}>
         <group position={[-W / 2, 0, 0]}>
-          <Card template={template} open={open} />
+          <CardModel template={template} open={open} />
         </group>
       </Float>
       <ContactShadows position={[0, -2.8, 0]} opacity={0.25} scale={14} blur={2.6} far={6} color="#7a5566" />

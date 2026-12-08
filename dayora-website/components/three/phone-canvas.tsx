@@ -13,13 +13,16 @@ const BODY_W = SCREEN_W + 16 * PX;
 const BODY_H = SCREEN_H + 16 * PX;
 const DEPTH = 0.62;
 
-function Phone({ children }: { children: ReactNode }) {
+/**
+ * The phone model. On the site it leans towards the pointer; in the Remotion
+ * video `rotation` is passed in per frame instead (no time-based motion there).
+ */
+export function PhoneModel({ children, rotation }: { children: ReactNode; rotation?: [number, number, number] }) {
   const group = useRef<THREE.Group>(null);
 
-  // Lean gently towards the pointer.
   useFrame((state, delta) => {
     const g = group.current;
-    if (!g) return;
+    if (!g || rotation) return;
     const targetY = -0.28 + state.pointer.x * 0.38;
     const targetX = 0.06 - state.pointer.y * 0.22;
     g.rotation.y = THREE.MathUtils.damp(g.rotation.y, targetY, 4, delta);
@@ -27,7 +30,7 @@ function Phone({ children }: { children: ReactNode }) {
   });
 
   return (
-    <group ref={group} rotation={[0.06, -0.28, 0.05]}>
+    <group ref={group} rotation={rotation ?? [0.06, -0.28, 0.05]}>
       {/* Body */}
       <RoundedBox args={[BODY_W, BODY_H, DEPTH]} radius={0.9} smoothness={8}>
         <meshPhysicalMaterial color="#2b2630" roughness={0.32} metalness={0.55} clearcoat={1} clearcoatRoughness={0.18} />
@@ -77,7 +80,7 @@ export default function PhoneCanvas({ children, onReady }: { children: ReactNode
       <ambientLight intensity={0.6} />
       <directionalLight position={[6, 8, 10]} intensity={1.4} />
       <Float speed={1.6} rotationIntensity={0.25} floatIntensity={0.8}>
-        <Phone>{children}</Phone>
+        <PhoneModel>{children}</PhoneModel>
       </Float>
       <ContactShadows position={[0, -7.6, 0]} opacity={0.28} scale={18} blur={2.8} far={10} color="#7a5566" />
       <Environment resolution={256}>
