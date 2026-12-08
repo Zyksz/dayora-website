@@ -1,0 +1,493 @@
+# Dayora — Product Requirements & Technical Development Blueprint
+
+**Document:** Product specification, technical architecture and implementation roadmap  
+**Version:** 1.0 · **Status:** Proposed blueprint
+
+## 1. Executive summary
+
+Dayora is a mobile-first application for remembering meaningful dates, planning celebrations, organising shared activities and preserving personal or family memories. It combines a special-day calendar, event planning, collaborative spaces, memory journaling, location-aware outing planning and optional AI assistance.
+
+### Product goals
+- Capture and remember important dates; turn them into practical plans.
+- Support shared planning for couples, families and invited groups.
+- Preserve photos, notes, diaries and milestones.
+- Offer deep visual customisation without making the interface hard to use.
+- Keep AI optional and user-controlled.
+- Protect private memories through clear permissions, export, deletion and backup controls.
+
+### Product principles
+**Personal** — users control the visual style. **Useful** — reminders lead to next steps. **Shared by choice** — collaboration is opt-in. **Private by default** — diaries are not automatically shared. **Portable** — users can export their content. **Progressive** — build a reliable calendar before advanced features.
+
+## 2. Product scope
+
+### User groups
+| User | Needs |
+|---|---|
+| Individual | Birthdays, holidays, personal milestones and reminders |
+| Couple | Anniversaries, date planning and shared memories |
+| Family | Birthdays, gatherings and family milestones |
+| Friends / groups | Trips, celebrations and group event plans |
+
+### Special-day categories
+- Cultural/public holidays: Chinese New Year, Christmas, Hari Raya, Deepavali, etc.
+- Personal: birthdays, graduation, achievements.
+- Relationship: first meeting, first date, anniversary, trips.
+- Family: birthdays, reunions and milestones.
+- Custom one-time or recurring dates.
+
+Holiday calendars must be region-aware; do not assume one country's holiday calendar applies to everyone.
+
+### Release scope
+**MVP:** account/profile, personal calendar, event creation, recurrence, reminders, event details, built-in themes, basic photo/note memories, export and privacy controls.
+
+**Later releases:** Couple Mode, Family Mode, gift/checklist/budget trackers, relationship/family timeline, maps and city walks, calendar sync, phone widgets, AI Event Assistant, AI Memory Summary, user-created themes and a theme gallery.
+
+## 3. Information architecture & navigation
+
+Recommended five-item mobile navigation:
+1. **Home** — upcoming events, countdowns and quick actions.
+2. **Calendar** — month, week and agenda views.
+3. **Memories** — photos, diaries and milestones.
+4. **Shared** — couple/family spaces.
+5. **Profile / Studio** — settings, themes, integrations and export.
+
+Core screens: onboarding, sign-in, home, calendar, event detail, event editor, memories, timeline, shared space, Theme Studio, integrations, settings and privacy.
+
+## 4. Functional requirements
+
+### 4.1 Calendar & special days
+**Capabilities:** month/week/agenda views; one-time and recurring events; all-day and timed events; categories, colours, icons, tags and covers; Personal/Couple/Family/Holiday calendars; search and filters; timezone-safe dates; regional holiday packs; duplicate, move, archive and delete; per-event reminders.
+
+**Methods:** use a consistent timezone-aware date model; store the intended timezone separately where local time matters; represent recurrence explicitly (RRULE-compatible model); generate occurrences for display/reminders; make reminder jobs idempotent.
+
+**Acceptance criteria:** annual birthdays remain on the intended local date; editing one occurrence differs from editing a series; hiding a shared calendar does not delete events; reminders respect timezone and notification preferences.
+
+### 4.2 Event planning workspace
+| Module | Functions | Suggested priority |
+|---|---|---|
+| Checklist | Tasks, due dates, assignees, completion | MVP/V1 |
+| Budget | Planned/actual cost, category, currency | V1 |
+| Gifts | Ideas, status, recipient, links, notes | V1 |
+| Location | Address, map pin, meeting point | V1.5 |
+| Memories | Photos, captions, diary notes | MVP |
+| Participants | Invitations, roles, attendance | V1 |
+| Activity | Event updates and completed actions | V1 |
+
+Keep the event as the parent record. Store tasks, gifts, expenses, participants and attachments in related tables. Use transactions for multi-record updates. Enforce permissions in APIs and the database, not just in the UI.
+
+### 4.3 Couple Mode & Family Mode
+- Shared spaces and secure invitations.
+- Roles: owner, administrator, editor and viewer.
+- Shared calendar and event details; task assignment; shared albums and selected milestones.
+- Leave a space, revoke invitations and remove members.
+- Per-event visibility: private, shared space or invited participants.
+
+**Privacy rule:** joining a shared space must not automatically expose a user's private diary, personal calendar or existing attachments.
+
+**Methods:** membership records, backend authorisation, PostgreSQL Row-Level Security (RLS), random/expiring invitation tokens and audit logs. Test every role against every resource type.
+
+### 4.4 Memories, diary & timeline
+Support photos/videos (within storage limits), captions, event-linked memories, private/shared diary entries, relationship/family timeline, search, favourites, archive, download, delete and export.
+
+**Methods:** binary media in object storage; metadata and permissions in PostgreSQL; thumbnails and optimised previews; private buckets and expiring signed URLs; validate MIME type and size; ensure deletion covers metadata, original media and derived thumbnails.
+
+### 4.5 Theme Studio & customisation
+Customise backgrounds, surfaces, accent colours, typography, spacing, radius, shadows, event colours/icons, dashboard layout, event-card layouts/covers and supported widgets.
+
+**Recommended theme package:** versioned JSON manifest plus referenced assets.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "soft-spring",
+  "name": "Soft Spring",
+  "author": "Dayora Community",
+  "colors": {
+    "background": "#FFF9F2",
+    "surface": "#FFFFFF",
+    "text": "#342D2A",
+    "primary": "#D9878A",
+    "accent": "#A9B99A"
+  },
+  "radius": { "card": 20, "button": 999 },
+  "assets": { "background": "assets/background.webp" }
+}
+```
+
+**Import safeguards:** validate schema version and required fields; allow approved file types and size limits; reject scripts, HTML injection and unsafe remote references; sanitise metadata; preview before applying; retain a default theme and rollback action. Community themes are untrusted input.
+
+**Theme phases:** built-in presets → live palette/typography editor → dashboard/card layout controls → export/import package → community gallery and moderation.
+
+### 4.6 Phone widgets
+Countdown, upcoming events, anniversary/birthday card and optional daily memory prompt/photo. Match the active theme where supported. iOS uses WidgetKit; Android uses app widgets/Glance-compatible approaches. Refresh is controlled by the operating system. Hide sensitive content on lock screens unless opted in.
+
+### 4.7 Maps & city-walk planning
+Save event location/meeting point; pin multiple places; build a walk itinerary; reorder stops; estimate distance and duration; open directions in a map provider; share the itinerary.
+
+**Methods:** store coordinates, place name, address and provider place ID where permitted; use provider geocoding/directions APIs; distinguish walking/driving/cycling/transit; label estimates as estimates; request location only when needed; allow manual address entry.
+
+**Prerequisites:** choose provider after reviewing price, quotas, attribution and coverage; restrict API keys; define fallback when directions/geocoding fail.
+
+### 4.8 Calendar import & export
+Support `.ics` import/export, duplicate detection, import preview and optional Google/Apple/Microsoft integrations. Use iCalendar-compatible parsing, OAuth minimum scopes, provider IDs/sync tokens, timezone handling and retry-safe sync. File import/export is not the same as continuous two-way provider synchronisation.
+
+### 4.9 Sharing & data portability
+Share selected events/memories through secure links; export diary, events and selected photos; use the device share sheet so apps such as WhatsApp, Telegram and WeChat can appear when installed and supported. Offer JSON (structured backup), CSV (tabular data), ICS (calendar) and ZIP (media bundle). Never expose permanent public storage URLs for private media. Confirm third-party API support before promising direct publishing or automated messaging.
+
+### 4.10 AI Event Assistant
+Use cases: checklist suggestions, gift brainstorming, itinerary drafts, preparation timelines and converting natural-language requests into draft events/tasks.
+
+**Workflow:** (1) user submits prompt and selects context; (2) backend authenticates and checks access; (3) send minimum relevant context to model; (4) receive structured JSON; (5) validate schema and permissions; (6) show preview and require user confirmation before writes.
+
+AI suggestions are drafts, not automatic actions. Add rate/token limits, cost controls, provider error handling, generated-content labels and manual alternatives. Never expose another member's private content.
+
+### 4.11 AI Memory Summary
+User selects date range and source memories; app shows included records; backend checks permissions and minimises data; AI creates a draft with source links; user edits, saves, exports or discards. Make this opt-in. Do not present inferred details as facts. Allow deletion of generated summaries.
+
+## 5. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Performance | Responsive screens; paginate large memory collections |
+| Availability | Define service-level objectives after usage assumptions |
+| Security | TLS, secure authentication, least privilege, server-side authorisation |
+| Privacy | Private by default, consent-based sharing, export and deletion |
+| Accessibility | Screen-reader labels, contrast, scalable text, keyboard support where relevant |
+| Localisation | Locale and timezone preferences; translated UI strings |
+| Reliability | Retry-safe jobs, backups, monitoring, graceful provider failures |
+| Scalability | Separate media storage from relational data; index common queries |
+| Maintainability | Typed API contracts, reusable components, migrations and tests |
+| Observability | Structured logs, error tracking, metrics and audit events |
+
+Suggested initial targets (validate under expected load): p95 ordinary API reads below 500 ms; no duplicate reminders after retry; daily database backups with tested restore; automated permission tests for private-data paths.
+
+## 6. Recommended technical architecture
+
+### Technology baseline
+| Layer | Recommended option | Purpose |
+|---|---|---|
+| Mobile | React Native + Expo | Shared iOS/Android code |
+| Web/admin | Next.js + TypeScript | Landing page/admin/optional web app |
+| UI | Design tokens + reusable components | Consistent themeable interface |
+| Backend | Supabase (PostgreSQL, Auth, Storage, Realtime, Edge Functions) | Fast MVP foundation |
+| Alternative backend | NestJS or FastAPI + PostgreSQL | More control over business logic |
+| Background jobs | Queue/worker or scheduled server functions | Reminders, sync, media processing |
+| Push | APNs and FCM | iOS/Android notifications |
+| Maps | Google Maps Platform or Mapbox | Geocoding and directions |
+| AI | Provider-agnostic backend adapter | Provider flexibility and cost control |
+| Monitoring | Sentry or equivalent | Crash and API monitoring |
+| CI/CD | GitHub Actions + app build service | Repeatable builds/releases |
+
+Validate current pricing, platform constraints, data residency, vendor terms and team capability before committing.
+
+### High-level architecture
+```text
+iOS / Android App                 Web / Admin
+       |                              |
+       +---------- HTTPS API ---------+
+                      |
+              Authentication
+                      |
+              Application Layer
+          (events, sharing, AI, sync)
+                      |
+       +--------------+----------------+
+       |              |                |
+   PostgreSQL     Object Storage   Background Jobs
+       |              |                |
+       +--------------+----------------+
+                      |
+       +--------------+----------------------+
+       |              |          |           |
+   Push Service    Calendar    Maps       AI Provider
+                   Providers   Provider
+```
+
+Start with a modular monolith. Keep business rules on the backend, use typed contracts and migrations, isolate external providers behind adapters, use background jobs for retryable work, and never ship provider secrets in the mobile app.
+
+## 7. Initial data model
+
+| Entity | Important fields / purpose |
+|---|---|
+| users | id, display_name, email, locale, timezone |
+| spaces | id, name, type, owner_id |
+| memberships | space_id, user_id, role, status |
+| calendars | id, space_id, name, visibility |
+| events | id, calendar_id, title, start_at, end_at, timezone, recurrence, visibility |
+| reminders | id, event_id, user_id, remind_at, channel, status |
+| tasks | id, event_id, title, assignee_id, due_at, status |
+| gifts | id, event_id, recipient, title, status, cost |
+| expenses | id, event_id, category, planned_amount, actual_amount, currency |
+| places | id, event_id, name, address, latitude, longitude |
+| memories | id, owner_id, event_id, space_id, visibility, caption, created_at |
+| media_assets | id, memory_id, storage_key, mime_type, size |
+| themes | id, owner_id, name, manifest, version, visibility |
+| invitations | id, space_id, token_hash, expires_at, status |
+| share_links | id, resource_type, resource_id, permissions, expires_at |
+| audit_logs | id, actor_id, action, resource_id, created_at |
+
+Use non-guessable IDs, consistent timestamps, foreign keys, indexes for calendar/date and membership queries, explicit ownership/visibility semantics, currency rules and a documented deletion/retention policy.
+
+## 8. API & integration design
+
+API groups: auth/profile, spaces, calendars, events, reminders, planning, memories, themes, integrations, AI and export.
+
+| Integration | Prerequisites | Main concerns |
+|---|---|---|
+| Apple/Google push | Developer accounts, app identifiers, credentials | Permission prompts, token lifecycle |
+| Google Calendar | Cloud project, OAuth consent, API enablement | Scopes, verification, quota |
+| Apple Calendar | Platform permission / EventKit | User consent and OS restrictions |
+| Maps | Provider account, API keys, billing, attribution | Cost, quota, key restrictions |
+| AI provider | API account, server-side key, budget limits | Privacy, cost, schema validation |
+| WhatsApp/Telegram/WeChat sharing | Native share sheet or supported SDK | App availability and platform rules |
+| Cloud media | Storage bucket, access policies, lifecycle | File security and storage cost |
+
+Use a device share sheet as the initial sharing approach. Do not claim direct messaging/publishing unless the provider API explicitly supports it and the user authorises it.
+
+## 9. Development phases & roadmap
+
+Time estimates should be assigned only after team size and delivery constraints are known. Each phase has a goal, work, methods, prerequisites, deliverables and exit gate.
+
+### Phase 0 — Product discovery & definition
+- **Goal:** remove ambiguity before coding.
+- **Activities:** user interviews; journeys; MVP definition; platform/region/language decisions; user stories; acceptance criteria; privacy model; provider cost review.
+- **Methods:** journey mapping, MoSCoW prioritisation, story mapping, risk register, architecture decision records (ADRs).
+- **Prerequisites:** product owner and access to representative users.
+- **Deliverables:** scope, backlog, wireframes, architecture decisions, privacy outline.
+- **Exit gate:** MVP, users, permissions and launch platform agreed.
+
+### Phase 1 — UX, design system & clickable prototype
+- **Goal:** coherent and accessible experience.
+- **Activities:** navigation; design tokens; home/calendar/event/memories/settings prototypes; usability testing.
+- **Methods:** low/high-fidelity prototyping, component-driven design, accessibility review, responsive testing.
+- **Prerequisites:** Phase 0 scope and journeys.
+- **Deliverables:** design system, component inventory, clickable prototype, usability findings.
+- **Exit gate:** no major usability blockers in core tasks.
+
+### Phase 2 — Engineering foundation & authentication
+- **Goal:** secure, testable foundation.
+- **Activities:** initialise mobile/backend projects; configure local/dev/staging/prod; CI; lint/type/test setup; migrations; secrets; monitoring; authentication; profile, locale and timezone; database policies.
+- **Methods:** short-lived branches, database migrations, typed API contracts, least privilege, automated CI.
+- **Prerequisites:** approved stack, developer accounts, repository and environment ownership.
+- **Deliverables:** app shell, authentication, schema baseline, CI pipeline.
+- **Exit gate:** users sign in and access only authorised records.
+
+### Phase 3 — MVP calendar & event management
+- **Goal:** deliver the core reason to use Dayora.
+- **Activities:** calendar views; event CRUD; recurrence; categories; search/filters; reminder scheduling; push notification flow; regional holidays if required.
+- **Methods:** timezone-aware modelling, recurrence rules, background jobs, idempotency keys, indexed queries, unit/integration tests.
+- **Prerequisites:** Phase 2 authentication and schema.
+- **Deliverables:** personal calendar, event management, recurring dates, reminders.
+- **Exit gate:** timezone, recurrence and notification tests pass.
+
+### Phase 4 — Memories & basic personalisation
+- **Goal:** make Dayora personal.
+- **Activities:** photo uploads; memory entries; event-linked notes; timeline; built-in themes; basic dashboard controls; export and deletion.
+- **Methods:** object storage, signed URLs, thumbnails, design tokens, schema validation, deletion jobs.
+- **Prerequisites:** event model, storage bucket, privacy rules, design system.
+- **Deliverables:** memories, basic timeline, theme presets, initial export.
+- **Exit gate:** users can add, view, export and delete memories safely.
+
+### Phase 5 — Shared spaces: Couple Mode & Family Mode
+- **Goal:** collaboration with clear privacy boundaries.
+- **Activities:** spaces and invitations; membership roles; shared calendars/events; task assignment; shared memories; member management; audit events.
+- **Methods:** RBAC, RLS, invitation token lifecycle, permission matrix tests, audit logging, realtime updates where useful.
+- **Prerequisites:** stable user, event, memory and permission models.
+- **Deliverables:** shared spaces, invitations, roles and collaboration.
+- **Exit gate:** cross-user tests prove private records remain private.
+
+### Phase 6 — Event planning tools
+- **Goal:** turn event records into actionable plans.
+- **Activities:** checklists; task assignment; gift tracker; budget/expense tracker; participants and attendance; preparation progress.
+- **Methods:** relational modelling, transactions, currency-aware calculations, optimistic UI and conflict handling.
+- **Prerequisites:** event detail workspace and shared-space permissions.
+- **Deliverables:** complete event planning workspace.
+- **Exit gate:** users can collaboratively track tasks and spending.
+
+### Phase 7 — Integrations, maps & widgets
+- **Goal:** connect Dayora to existing tools and devices.
+- **Activities:** ICS import/export; provider calendar integration; map pins; geocoding/directions; city-walk itinerary; iOS/Android widgets; native share sheet.
+- **Methods:** OAuth 2.0, iCalendar parsing, sync cursors, idempotent sync, provider adapters, API key restrictions, native extensions.
+- **Prerequisites:** stable event schema, developer accounts, provider selection and platform builds.
+- **Deliverables:** calendar interchange, maps, widgets and sharing.
+- **Exit gate:** provider failures are handled gracefully and permissions are transparent.
+
+### Phase 8 — AI assistance
+- **Goal:** add useful AI without compromising control or privacy.
+- **Activities:** checklist suggestions; gift brainstorming; itinerary drafts; memory summary; usage limits; cost tracking; feedback and quality evaluation.
+- **Methods:** structured JSON/schema output, authorised context retrieval, prompt versioning, human approval before writes, evaluation datasets and cost monitoring.
+- **Prerequisites:** stable event/memory APIs, privacy policy, AI provider account and budget controls.
+- **Deliverables:** AI assistant features and safety controls.
+- **Exit gate:** outputs are validated, permission-checked and reviewable; non-AI workflows still work.
+
+### Phase 9 — Theme ecosystem & advanced customisation
+- **Goal:** support user-created and shareable themes.
+- **Activities:** versioned manifest; import/export; validation; preview/rollback; gallery; publishing; reporting and moderation.
+- **Methods:** JSON schema validation, asset sanitisation, version migration, moderation workflow and safe asset hosting.
+- **Prerequisites:** stable design tokens and Theme Studio editor.
+- **Deliverables:** theme package format, importer/exporter and gallery.
+- **Exit gate:** unsafe packages cannot execute arbitrary content or break the app.
+
+### Phase 10 — Hardening, launch & continuous improvement
+- **Goal:** production-ready and supportable release.
+- **Activities:** security review; load, battery, offline and network testing; store compliance; backup restore drill; support/incident process; staged release; monitoring.
+- **Methods:** regression suite, device matrix, OWASP MASVS as a review reference, load testing, release candidates, observability and runbooks.
+- **Prerequisites:** feature freeze, production infrastructure, legal/privacy review and store accounts.
+- **Deliverables:** production release, operational dashboards and support documentation.
+- **Exit gate:** critical defects resolved, restore proven and release approved.
+
+## 10. Testing strategy
+
+| Test type | What to test / example |
+|---|---|
+| Unit | Recurrence date calculation |
+| Integration | Upload memory and save metadata |
+| API | Viewer cannot edit a shared event |
+| UI/E2E | Create event, set reminder, complete task |
+| Timezone | DST and timezone changes |
+| Security | Prevent cross-user media access |
+| Performance | Paginated large memory gallery |
+| Accessibility | Screen-reader event actions |
+| Recovery | Restore database into staging |
+| Compatibility | OS versions, devices and widgets |
+
+Critical scenarios: leap years/timezone changes; revoked invitations; leaving spaces; private diary isolation; partial uploads; retried reminders; duplicate/malformed ICS; invalid theme packages; malformed AI output; export and account deletion.
+
+## 11. Security, privacy & compliance checklist
+
+- [ ] HTTPS/TLS for all network traffic.
+- [ ] Server-side secret management; no provider secrets in mobile binaries.
+- [ ] Secure authentication and session handling.
+- [ ] Backend and database authorisation; test for IDOR.
+- [ ] Private storage buckets and expiring signed URLs.
+- [ ] File type/size validation and rate limits.
+- [ ] Data retention, deletion and backup retention policies.
+- [ ] Account and data export/deletion flows.
+- [ ] Explicit photo, calendar, location and notification permissions.
+- [ ] Minimise personal data sent to AI services.
+- [ ] Incident response and breach handling process.
+- [ ] Review target-market privacy laws (e.g. Malaysia PDPA and Singapore PDPA) with qualified legal advice.
+- [ ] Publish privacy notice, terms and community theme rules.
+
+## 12. Deployment & operations
+
+**Environments:** local, development, staging and production.
+
+**Release pipeline:** pull request → CI lint/type/tests/build → review/merge → deploy compatible migration and server code → internal mobile release → smoke tests → gradual rollout → monitor crashes, API errors, notification delivery and costs.
+
+**Operational essentials:** database backups and restore drills; storage lifecycle/quota monitoring; error tracking and structured logs; background-job metrics; push-token cleanup; provider quota/billing alerts; incident runbooks and rollback procedures.
+
+## 13. Team, skills & prerequisites
+
+| Responsibility | Skills |
+|---|---|
+| Product owner | Scope, prioritisation, user feedback |
+| UI/UX designer | Mobile flows, design systems, accessibility |
+| Mobile developer | React Native, Expo, native platform APIs |
+| Backend developer | PostgreSQL, APIs, auth, background jobs |
+| QA / automation | Test planning, E2E, device coverage |
+| DevOps (part-time) | CI/CD, monitoring, secrets, backups |
+
+**Before development:** confirm brand direction, launch platform/region/language, MVP, roles/visibility, provider costs, repository/issue tracker, developer accounts, privacy/deletion approach and initial wireframes.
+
+## 14. Prioritisation matrix
+
+| Feature | User value | Complexity | Release |
+|---|---:|---:|---|
+| Personal calendar/events | Very high | Medium | MVP |
+| Recurrence/reminders | Very high | Medium-high | MVP |
+| Basic memories | High | Medium | MVP |
+| Built-in themes | High | Low-medium | MVP |
+| Shared spaces | Very high | High | V1 |
+| Checklist | High | Medium | V1 |
+| Gift tracker | Medium-high | Medium | V1 |
+| Budget tracker | Medium-high | Medium | V1 |
+| Calendar import/export | High | Medium | V1 |
+| Maps/city walks | Medium-high | Medium-high | V1.5 |
+| Phone widgets | High | High | V1.5 |
+| AI assistant/summary | Medium-high | Medium-high | V2 |
+| Theme import/export | High | High | V2 |
+| Public theme gallery | Medium | High | V2+ |
+
+**MVP discipline:** a polished calendar, reminders, event details, memories and reliable privacy are more valuable than many incomplete modules.
+
+## 15. Risks & mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Scope growth | Delayed launch | Freeze MVP and phase releases |
+| Shared-space privacy bug | Severe trust loss | RLS, permission matrix and adversarial tests |
+| Timezone errors | Missed occasions | Explicit timezone model and test matrix |
+| Push delivery inconsistency | Missed reminders | Delivery status, retries and in-app upcoming list |
+| Media storage costs | Higher operating cost | Compression, quotas and lifecycle policy |
+| Third-party API pricing changes | Cost/feature disruption | Provider adapters and budget alerts |
+| AI hallucinations | Poor recommendations | Draft-only workflow, validation and approval |
+| Unsafe theme files | Broken UI/security issue | Strict schema and asset validation |
+| Vendor lock-in | Migration difficulty | Export formats and documented schema |
+| Accidental sharing | Privacy incident | Clear visibility labels and confirmation UI |
+
+## 16. Success metrics
+
+- **Activation:** percentage creating first event, enabling a reminder and adding a first memory.
+- **Engagement:** weekly active users, events created, reminder interactions, shared-space participation and memories saved.
+- **Quality:** crash-free sessions, reminder delivery success, API error/latency, export completion and privacy-related support issues.
+- **Retention:** 7-day/30-day retention and returns around saved special dates.
+
+Set numerical targets after measuring a baseline. Avoid collecting more personal content than necessary for analytics.
+
+## 17. Recommended first build sequence
+
+1. Confirm MVP, roles and privacy rules.
+2. Design navigation and core screens.
+3. Set up mobile app, backend, database and CI.
+4. Implement sign-in, profile, locale and timezone.
+5. Implement personal calendar and event CRUD.
+6. Add recurrence and reminders.
+7. Add event notes and basic photo memories.
+8. Add built-in themes and dashboard customisation.
+9. Implement export, deletion and backup operations.
+10. Pilot with a small group and refine.
+11. Add shared spaces and planning modules.
+12. Add integrations, widgets, AI and community themes.
+
+### Definition of MVP complete
+A user can create an account; set locale/timezone; create, edit and delete personal special days; set recurring dates and reminders; browse upcoming events; attach a note/photo memory; apply a built-in theme; export and delete data; and use the app without AI, maps or third-party calendar integration.
+
+## 18. Decisions requiring product-owner confirmation
+
+1. Launch platform: iOS, Android or both?
+2. Launch regions and supported languages?
+3. Authentication: email/password, social sign-in, passkeys or combination?
+4. Shared spaces: free, paid or usage-limited?
+5. Media storage limits and supported video formats?
+6. Essential calendar provider integrations?
+7. Map provider and budget?
+8. AI provider and acceptable data-processing terms?
+9. Curated, community-published or hybrid theme gallery?
+10. Team size, budget and target launch date?
+
+## 19. Glossary
+
+| Term | Meaning |
+|---|---|
+| MVP | Minimum Viable Product |
+| RBAC | Role-Based Access Control |
+| RLS | Row-Level Security |
+| OAuth 2.0 | Authorisation framework for third-party account access |
+| iCalendar / ICS | Standard calendar event interchange format |
+| APNs | Apple Push Notification service |
+| FCM | Firebase Cloud Messaging |
+| Signed URL | Time-limited URL granting access to a protected object |
+| Idempotency | Repeating an operation does not create unintended duplicates |
+| ADR | Architecture Decision Record |
+| CI/CD | Continuous Integration / Continuous Delivery or Deployment |
+
+## 20. Final recommendation
+
+Build Dayora as a **mobile-first, privacy-conscious special-day and memory platform**. Start with the personal calendar, recurring reminders, event workspace, basic memories and built-in customisation. Establish robust ownership and visibility rules before collaboration. Add maps, widgets, AI and user-generated themes as independent phases.
+
+The strongest differentiator is **personalised design + shared planning + meaningful memory keeping**, supported by dependable calendar behaviour and user control over private data.
+
+---
+
+*Planning note: this is a proposed blueprint. Validate current vendor capabilities, pricing, platform policies, security requirements and applicable legal obligations before implementation.*
