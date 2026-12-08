@@ -1,21 +1,50 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "motion/react";
-import {
-  ArrowRight, CalendarDays, Heart, Sparkles, Star, Gift,
-  MapPin, Check, ChevronRight
-} from "lucide-react";
+import { ArrowRight, Heart, Star, MapPin, Check, Play } from "lucide-react";
+import SplitText from "@/components/reactbits/SplitText";
+import RotatingText from "@/components/reactbits/RotatingText";
+import Magnet from "@/components/reactbits/Magnet";
+import ClickSpark from "@/components/reactbits/ClickSpark";
+import { CssPhone, HomeScreen } from "@/components/phone-screen";
+
+const SoftAurora = dynamic(() => import("@/components/reactbits/SoftAurora"), { ssr: false });
+const PhoneCanvas = dynamic(() => import("@/components/three/phone-canvas"), { ssr: false });
 
 const rise = {
   hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0 }
 };
 
+function useCanUse3D() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let webgl = false;
+    try {
+      webgl = !!document.createElement("canvas").getContext("webgl2");
+    } catch {
+      webgl = false;
+    }
+    setOk(!reduced && webgl);
+  }, []);
+  return ok;
+}
+
 export function Hero() {
   const reduceMotion = useReducedMotion();
+  const can3D = useCanUse3D();
+  const [ready, setReady] = useState(false);
 
   return (
     <section className="hero-section" id="top">
+      <div className="hero-aurora" aria-hidden="true">
+        {can3D && (
+          <SoftAurora color1="#fde3ea" color2="#c9b8f5" lightMode brightness={1.05} speed={0.35} opacity={0.75} mouseInfluence={0.15} clickPulse={false} />
+        )}
+      </div>
       <div className="hero-orb orb-one" />
       <div className="hero-orb orb-two" />
       <div className="hero-grid">
@@ -27,16 +56,36 @@ export function Hero() {
           transition={{ duration: 0.7, ease: "easeOut" }}
         >
           <div className="eyebrow"><span className="eyebrow-spark">✳</span> A LITTLE MORE MAGIC IN EVERY DAY</div>
-          <h1>Make room for<br /><span className="headline-highlight">what matters.</span></h1>
+          <h1 className="hero-title">
+            <SplitText text="Make room for" tag="span" splitType="chars" effect="rise" delay={28} duration={0.7} trigger="load" hoverEffect="lift" textAlign="inherit" className="hero-title-line" />
+            <span className="headline-highlight">what matters.</span>
+          </h1>
+          <div className="hero-rotator">
+            <span>For</span>
+            <RotatingText
+              texts={["birthdays", "anniversaries", "first dates", "family trips", "little wins"]}
+              effect="slide"
+              rotationInterval={2200}
+              staggerDuration={0.02}
+              splitBy="characters"
+              highlight
+              highlightColor="#29252d"
+              mainClassName="hero-rotator-pill"
+            />
+          </div>
           <p className="hero-description">
             The happy dates, the tiny traditions, the people you love.
             Keep every special moment close with one joyful place for it all.
           </p>
           <div className="hero-actions">
-            <a href="#get-started" className="button button-primary">
-              Find your happy place <ArrowRight size={17} />
-            </a>
-            <a href="#features" className="text-link">Take a little tour <span>↘</span></a>
+            <Magnet padding={60} magnetStrength={3} wrapperClassName="magnet-wrap">
+              <ClickSpark sparkColor={["#f4a4b7", "#b39be8", "#f1c27d"]} sparkCount={10} sparkRadius={34} shape="star">
+                <a href="#get-started" className="button button-primary">
+                  Find your happy place <ArrowRight size={17} />
+                </a>
+              </ClickSpark>
+            </Magnet>
+            <a href="#tour" className="text-link watch-link"><span className="watch-dot"><Play size={12} fill="currentColor" /></span> Watch the 30-second tour</a>
           </div>
           <div className="hero-proof">
             <div className="avatar-stack" aria-hidden="true">
@@ -64,40 +113,17 @@ export function Hero() {
             <span><strong>Our little milestone</strong><small>Something lovely is coming</small></span>
           </div>
 
-          <div className="phone-frame">
-            <div className="phone-island" />
-            <div className="phone-screen">
-              <div className="phone-topline"><span>9:41</span><span>● ● ▰</span></div>
-              <div className="phone-greeting">
-                <span>MONDAY, DECEMBER 7</span>
-                <strong>Hey, sunshine <span>☀️</span></strong>
-                <small>A lovely day to remember.</small>
-              </div>
-              <div className="phone-countdown">
-                <div className="countdown-top"><span>UP NEXT</span><span className="tiny-pill">Holiday magic</span></div>
-                <div className="countdown-art">🎄</div>
-                <strong>Christmas Day</strong>
-                <div className="count-number">18 <small>days to go</small></div>
-                <div className="count-progress"><i /></div>
-              </div>
-              <div className="phone-section-heading"><strong>Little things ahead</strong><span>See all</span></div>
-              <div className="phone-event">
-                <span className="event-emoji event-pink">💐</span>
-                <span><b>Mum&apos;s birthday</b><small>Saturday · Dec 12</small></span>
-                <ChevronRight size={15} />
-              </div>
-              <div className="phone-event">
-                <span className="event-emoji event-yellow">☕</span>
-                <span><b>Sunday coffee date</b><small>Sunday · Dec 13</small></span>
-                <ChevronRight size={15} />
-              </div>
-              <div className="phone-tabbar">
-                <span className="active"><CalendarDays size={16} />Home</span>
-                <span><Heart size={16} />People</span>
-                <span><Gift size={16} />Plans</span>
-                <span><Sparkles size={16} />You</span>
-              </div>
+          <div className={`hero-phone-stage ${ready ? "is-3d" : ""}`}>
+            <div className="hero-phone-fallback" aria-hidden={ready}>
+              <CssPhone />
             </div>
+            {can3D && (
+              <div className="hero-phone-3d" aria-hidden="true">
+                <PhoneCanvas onReady={() => setReady(true)}>
+                  <HomeScreen />
+                </PhoneCanvas>
+              </div>
+            )}
           </div>
 
           <div className="floating-note note-bottom">
