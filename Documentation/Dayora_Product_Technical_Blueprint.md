@@ -35,7 +35,7 @@ Dayora is a mobile-first application for remembering meaningful dates, planning 
 | 09 | Memories & Diary | Photos, videos, journals and memory collections | §4.4 |
 | 10 | Synchronisation & Sharing | Multi-device sync, import, export and sharing | §4.8, §4.9 |
 | 11 | AI Assistant | Event assistant and memory summary | §4.10, §4.11 |
-| 12 | Personalisation & Settings | Themes, widgets, privacy and account | §3 (Me tab), §4.5, §4.6 |
+| 12 | Personalisation & Settings | Themes, dark mode, profile card, friends, widgets, privacy and account | §3 (Me tab), §4.5, §4.6, §4.16 |
 | + | Card Studio *(new in v2.0)* | Design and send flat, folded, envelope and 3D pop-up cards | §4.12 |
 
 ## 2. Product scope
@@ -73,13 +73,20 @@ The earlier "Shared" tab is replaced by a **space switcher**. Sharing applies to
 ### Five bottom tabs
 | Tab | Contains |
 |---|---|
-| **Home** | **Milestone stack**: the next three milestones as a fanned stack of cards that bounce in. Swipe the stack or tap a card behind to bring it forward; the countdown rolls like an odometer. Also: "Up next", Ask Dayora bar, On This Day, quick actions |
-| **Calendar** | Header: Search and ＋. Views: **Year · Month · Week · Day · Events**, swiping between periods, a picture or GIF for any day → **Event workspace** (Checklist · Gifts · Budget · Places · People · Memories · Card) |
-| **Memories** | Timeline · Albums · Diary · Memory map, AI yearly recap |
-| **Map** | Saved places, memory pins, **City Walk planner** |
-| **Me** | Profile, People, Spaces & roles, **Themes** (Discover · Mine · Create), **Cards**, widgets, sync, export, privacy, subscription |
+| **Home** | **Signature** greeting at the top (the user's own text, font and animation, §4.17; by default "Good morning / afternoon / evening / night"). **Milestone stack**: the next three milestones as a fanned stack of cards that bounce in. Swipe the stack or tap a card behind to bring it forward; the countdown rolls like an odometer. Also: **Search** (everything, §4.18), "Up next", Ask Dayora bar, On This Day card and the **"1 year ago today" pop-up** (§4.4), quick actions. The space switcher shows the user's profile picture |
+| **Calendar** | Header: Search (opens §4.18 already set to **Events**) and ＋ (opens Create with the selected day). Views: **Year · Month · Week · Day · Events**, swiping between periods, a picture or GIF for any day → **Event workspace** (Checklist · Gifts · Budget · Places · People · Memories · Card) |
+| **Assets** | **Timeline · Albums · Diary · Cards · Places** (§4.4) and the one **Share** button (§4.9). On this day strip, album folders, diary notebooks and the diary editor, cards (My cards · Received · Templates), and a world map of memories |
+| **Map** | Event planning on real streets: saved places, **City Walk planner** with numbered stops (§4.7) |
+| **Me** | Profile cover & **holo friend card**, **Add friends**, People, Spaces & roles, **Dark mode**, **Themes** (Discover · Mine · Create), widgets, sync, export, privacy & permissions, subscription |
 
-There are exactly **five** tabs. Pages such as a space's relationship timeline (**Me → Us**) are sub-pages. They keep the dock with their parent tab highlighted and add a back button.
+There are exactly **five** tabs, in this order: **Calendar · Assets · Home · Map · Me**, so Home sits in the middle. The tab is called **Assets** because it holds everything the user has made (memories, albums, diaries, cards and places); the items themselves are still called memories. Pages such as a space's relationship timeline (**Me → Us**) are sub-pages. They keep the dock with their parent tab highlighted and add a back button.
+
+### The Me header
+- **Cover:** a full-width background picture runs from the very top of the screen (behind the status bar) down about 300 pt, like a social profile cover. It moves slightly slower than the page while scrolling. The user's rounded-square profile picture overlaps its bottom-right edge, with name, @handle and city below.
+- **Buttons on the cover:** *Scan* (top left) opens **Add friends**; *Edit* (top right) opens **Edit profile & card** (name, picture, background, card design).
+- **Tap the cover:** the **holo friend card** (§4.16) grows out of the cover until it fills the screen. It has a back button (top left, also the system back gesture and Esc), **Save PNG**, **Share** and **Scan a friend**.
+- **Rows:** Themes, Home-screen widgets, Calendar sync and Export & backup show only an icon, a name and a chevron. Status details live inside each screen, not on the row.
+- **Dark mode** is a row in Personalise with the Squish switch (§4.5).
 
 ### The floating dock
 The bottom navigation is a **floating dock**, not a full-width bar, so screens get more room.
@@ -91,24 +98,37 @@ The bottom navigation is a **floating dock**, not a full-width bar, so screens g
   |---|---|
   | Home | The roof drops and bounces, and the door lights up |
   | Calendar | The top page flips like a tear-off calendar, and the rings wiggle |
-  | Memories | The sun pops up and the mountain line draws itself |
+  | Assets | A folder with a photo in front: the sun pops up and the mountain line draws itself |
   | Map | The map unfolds and a pin drops in |
-  | Me | The head nods and the shoulders draw in |
+  | Me | Shows the user's **profile picture** instead of a line icon (see below) |
 
   Every tab shrinks slightly when pressed and springs back.
+- **Me tab = your avatar**, like Instagram's profile tab:
+  - **At rest:** a 26 pt circle with the profile picture (or initials in the chosen style) and a 1.5 pt ring in the dock's inactive colour, so it still reads as a tab. A small rose dot shows waiting friend requests.
+  - **Becoming active (≈0.6 s):** squeeze and pop (scale 1 → 0.82 → 1.14 → 1 on the dock spring); a rose ring draws clockwise around the avatar (`strokeDashoffset`); one holo glint sweeps across the picture, echoing the friend card; the pill grows and "Me" slides out.
+  - **Tapping Me while on Me:** a coin flip (rotateY 0 → 180 → 360°, 0.7 s) that shows the card's foil colours halfway, and the page scrolls to the top.
+  - **Long press (V1):** opens the holo card from any tab, with a light haptic.
+  - **Leaving Me:** the ring fades back and the avatar settles 1 → 0.96 → 1, without the glint.
+  - **Reduce Motion:** only the ring colour changes.
+  - The ring uses the dock's own active and inactive colours, so it fits Soft, Ink and Liquid Glass docks.
+  - **Build:** `expo-image` with a cached 64 px thumbnail; Reanimated `withSequence`/`withSpring` for the pop and flip; an SVG circle with `strokeDashoffset` for the ring; a `LinearGradient` mask for the glint; `Haptics.impactAsync(Light)` for the long press.
 - **Haptics:** a light `expo-haptics` selection tap on each switch.
 - **Reduce Motion:** when the system setting is on, the animations are replaced by a plain colour change.
 - **Dock style** is part of the theme: Soft, Ink or Liquid Glass (§4.5).
 - **Build:** a custom `tabBar` for Expo Router / React Navigation bottom tabs. The icons are `react-native-svg` paths animated with Reanimated (`useAnimatedProps` for stroke-dashoffset, transforms for drop/flip/unfold). The pill width and label use a `withSpring` layout transition.
 
 ### Global elements
-- **Space switcher** (top of Home, Calendar, Memories and Map): Personal · Us · Family · Friends. It filters what you see and sets where new items are saved.
-- **＋ Create** (floating button): event, memory, diary entry, card, walk, gift idea, expense, `.ics` import, or "type it in plain words".
+- **Space switcher** (top of Home, Calendar, Assets and Map): Personal · Us · Family · Friends. It filters what you see and sets where new items are saved.
+- **＋ Create** (floating button): event, memory, diary (opens the New diary sheet: blank or template), card, walk, gift idea, expense, `.ics` import ("Copy events from a calendar file", §4.8), or "type it in plain words". Opened from Calendar, a new event starts on the day being viewed.
+- **Search** (Home and Calendar): one search screen for everything, grouped by type (§4.18).
 - **Ask Dayora** (AI): appears inside the screens where it helps; it is not a tab and only produces drafts the user approves.
+- **Bottom sheets** (filter, new album, new diary, share, trip card, layers, stickers, text, colour picker, the Map place sheet) all **close by dragging down**: the sheet follows the finger and closes past 110 pt or on a quick flick, otherwise it springs back. The backdrop and Esc (web) close it too. Build: `@gorhom/bottom-sheet`, or a `react-native-gesture-handler` pan with Reanimated. Reduce Motion: no slide.
+- **Colour picker** (album folder, text, Draw, shapes, card background): a saturation/brightness square, a hue slider, R G B sliders, a hex field, the 8 brand presets and recent colours.
+- **Calendar pop-up** (share dates and ranges): a month grid with ‹ ›, past days greyed out, today ringed, and Morning 9:00 / Noon / Evening 8 pm; it replaces the phone's own date input.
 - **Outside the app:** widgets, notifications, shared card links, the website and the web companion dashboard.
 
 ### Core screens
-Onboarding, sign-in, Home, Calendar, Event workspace, Event editor, Planning (Gifts/Budget), Memories, Memory composer (display effects), Relationship timeline, Map, City Walk, Create sheet, Ask Dayora, Themes (Discover/Mine/Create), Card gallery, Card Studio, Card opening (receiver), People, Spaces & roles, integrations, settings and privacy.
+Onboarding, sign-in, Home, Calendar, Event workspace, Event editor, Planning (Gifts/Budget), Assets (Timeline · Albums · Diary · Cards · Places), the Share flow, Diary editor, On this day recap, Search & Saved, Signature, Memory composer (display effects), Relationship timeline, Map, City Walk, Create sheet, Ask Dayora, Themes (Discover/Mine/Create), Card templates gallery (from Assets › Cards), Card Studio, Card opening (receiver), People, Spaces & roles, integrations, settings and privacy.
 
 ## 4. Functional requirements
 
@@ -174,8 +194,85 @@ Keep the event as the parent record. Store tasks, gifts, expenses, participants,
 
 **Methods:** membership records, backend authorisation, PostgreSQL Row-Level Security (RLS), random/expiring invitation tokens and audit logs. Test every role against every resource type.
 
-### 4.4 Memories, diary & timeline
-Support photos/videos (within storage limits), **voice notes**, captions, **mood**, event-linked memories, private/shared diary entries (daily diary, letter to someone, gratitude, trip journal), **On This Day** resurfacing, memory collections and albums, memory map, search, favourites, archive, download, delete and export.
+### 4.4 Assets: memories, diary, cards & places
+Support photos/videos (within storage limits), **voice notes**, captions, **mood**, event-linked memories, private/shared diary entries (daily diary, letter to someone, gratitude, trip journal), **On This Day** resurfacing, albums, places, search, favourites, archive, download, delete and export.
+
+**The five views, and what each one is for** (a row of five with a sliding highlight):
+
+| View | Answers | What it shows |
+|---|---|---|
+| **Timeline** | "What happened, and when?" | Everything in date order, mixed: memories (multi-photo ones use their display effect, e.g. Stack), diary entries, milestones and event recaps, each with a type icon. **On this day** strip at the top (1, 2, 3… years ago). Space filter chips, sticky month headers, and a year scrubber on the right edge. A place filter chip appears when the user comes from Places |
+| **Albums** | "Show me all of these together" | Collections the user curates, not tied to dates ("Our cats", "Mum's 60th", "Food in Penang"). **Smart albums** are made automatically from metadata: People, Places, Trips, Videos, Favourites |
+| **Diary** | "What did I think and feel?" | **My diaries** scrolls sideways (cover, paper size, template) with **View all** at the top right: an all-diaries page that slides in, covers popping in one after another in two columns, with ‹ Back. Then the latest entries. ＋ New diary opens the diary editor |
+| **Cards** | "What have I sent and received?" | Three inner tabs without counts: **My cards** (＋ New card, then each card with Draft / Saved / Sent / Scheduled), **Received** (sealed cards first) and **Templates** (a short row and **See all templates**, the full gallery with back to Assets). Card Studio's back and Delete return here |
+| **Places** | "Where have we been?" | A **world map** of memories and trips (§4.7). Nearby pins merge into count bubbles when zoomed out; with nothing selected each memory or trip name sits **where the user placed its label** when creating it, joined to its pin by a thin line. Selecting a trip (the map or the list below) **flies** to it and draws a soft, irregular **outline around all its places**, numbers the pins, dims other trips and shows a trip card (drag down to close) with **Open recap** (the Timeline filtered to that place). Tapping empty map clears it. Places is about memories; the Map tab is about planning |
+
+**Albums as folders:**
+- **Look:** each album is a folder in its colour (picked, or taken from the cover photo): a back panel with a tab, a front flap, and up to 3 of its photos peeking out as "papers". Name and count sit underneath, plus member avatars when shared. Smart albums carry an "Auto" badge. **＋ New album** is a dashed empty folder. The design follows the React Bits **Folder** component (`npx shadcn@latest add @react-bits/Folder-TS-TW` on the website); the app rebuilds it with Reanimated.
+- **Opening:** on press the papers lift slightly; on tap the flap skews open (≈0.35 s), the papers fan up and out, and the folder zooms into the album. Reduce Motion: a simple fade.
+- **Inside an album:** cover, name, "24 photos · 3 videos", who it is shared with; **＋ Add from phone** (`expo-image-picker` with `allowsMultipleSelection`, photos and videos), **Slideshow** (plays with a display effect from §4.15), **Select** (move, download, delete).
+- **Storage:** albums hold Dayora's own copies of the media, so users never have to dig through the phone gallery. The originals stay in the phone gallery. Uploads are resized for display and the original is kept only if the user chooses "Keep originals" (counts towards the storage plan). Optional imports from iCloud Photos / Google Photos albums are V1.5.
+- **Sharing an album** goes through the one Share flow in the Assets header (§4.9); an open album shows who it is shared with instead of its own Share button. The model is unchanged:
+  - **Who:** Only me · a space (Us / Family / Friends) · **Choose people** (pick friends, with avatars).
+  - **Per person:** Can view · Can add · Can edit; remove a person.
+  - **Link:** only when sharing to Other apps: an expiry (24 hours / 7 days / never) and an optional password. People already connected in Dayora never need a link.
+  - Stored in `album_members` (album_id, user_id or space_id, role view/add/edit).
+
+**Filtering (no year buttons):**
+- The header is **Filter · Search · Share**. Export moved into Share → Other apps → **Export file**. Search already covers most needs, so there is no year rail.
+- **Filter** opens a bottom sheet with chip groups: **Year** (All, then each year that has entries), **Type** (All, Memories, Diary, Milestones, Recaps) and **Place** (All, then each city). The space switch stays on the page.
+- The sheet's main button shows a live count ("Show 12 results") and is disabled at 0; **Reset** clears it. A badge on Filter shows how many filters are on, and each active filter appears as a removable chip under the tabs.
+- Places → a city sets the Place filter, so it can be removed the same way.
+
+**＋ New album (sheet):**
+- **Live preview:** the folder redraws as the user types; it wiggles when the colour changes and opens on **Create**.
+- **Name** (required, ≤ 40 characters), **folder colour** (8 swatches plus **Custom**, which opens the colour picker; the preview folder updates live), **cover** (Auto from the first photos, or upload), **who can see** (Only me / Us / Family / Friends, the same choices as the Share sheet) and **add photos now** (optional, several at once).
+- **Create** adds the folder to the grid with a zoom-in and opens the album. An empty album shows a large "Add photos or videos" drop zone.
+- Stored in `albums` (colour, visibility through `album_members`), items in `album_items`.
+
+**On this day and the recap:**
+- **When it appears:** a daily job runs at 08:00 in the user's time zone. It looks for events and memories **with photos** on today's date in earlier years (1, 2, 3… years ago). When it finds one, Home shows a **"1 year ago today" pop-up** the next time the app opens, once per day. A notification is optional and off by default.
+- **The pop-up** springs up from the bottom over a dim backdrop, like Instagram's memories card: a fanned photo stack, "1 year ago today", the title and date ("Penang weekend · Tue 9 Dec 2025"), where (Batu Ferringhi), who ("with Mei"), the photo count, and a two-line summary.
+- **Buttons:** **Relive it** (opens the recap) · **Later** · **Don't show this one**. Hide and snooze are remembered per memory in `on_this_day_prompts`.
+- **Sensitive dates:** anything the user marks hidden (a breakup, a death date) is never resurfaced, and memories from a space the user has left are skipped.
+- **Recap (story player):** full screen, Instagram-style progress bars; tap right/left to move, hold to pause, swipe down or × to close; arrow keys on the web. Six slides: title ("One year ago…"), photos with a slow zoom, where (mini map with the route), who (avatars), what you did (an AI summary **drafted only from that event's own memories**, labelled "AI draft · edit"), and an end card with **Save as a memory card** (Card Studio), **Share**, and **Plan it again** (City Walk). The old "Your year as a story" banner is removed.
+
+**Diary editor:**
+- **New diary sheet:** (1) **Blank** or **From a template**; (2) **paper size**; (3) the template, if chosen; (4) a name and cover colour.
+
+  | Paper | Size (pt, 72 per inch) |
+  |---|---|
+  | A4 | 595 × 842 |
+  | A5 | 420 × 595 |
+  | US Letter | 612 × 792 |
+  | Square | 567 × 567 (20 cm) |
+  | Phone | 9 : 16, the screen width |
+  | **Infinite canvas** | No edges (Freeform-style) |
+
+  Templates: Daily, Gratitude, Travel, Date night, Week planner, Baby milestones, Scrapbook, Lined, Dotted, Grid. A template is a background (lines, dots, grid or artwork) plus starter items (prompts, stickers, frames). Templates ship as `.dayora` packages with `kind: "diary-template"` (Appendix A), so creators can publish them later.
+- **Page mode:** the page at its true proportions on a desk background. **Pinch to zoom** (50–300%, also Ctrl/⌘ + wheel), drag to pan when zoomed, double-tap to fit, with a % badge while zooming. Page thumbnails **1, 2, ＋** sit at the right end of the edit row (the current page has a rose border; the row scrolls sideways when there are many). There is no "Page 1 of 2" text.
+- **Infinite mode:** drag the canvas to move around, pinch or ± to zoom (25–300%), and **Scenes**: saved views the user can jump back to (as in Apple Freeform).
+- **Tools:** Select · **Draw** · Text · Sticky note · Media (photo or video) · Sticker · Shape. Undo, Redo, Layers and the page thumbnails sit in the edit row above the tools.
+  - **Draw:** a **Pencil / Eraser** switch. Pencil: colour (presets or the colour picker) and sizes. Eraser: sizes; it **removes only the part of a stroke it touches** (the stroke is split into pieces), not whole strokes. The highlighter is removed; old highlighter strokes still display.
+  - **Text, Sticker and Shape** add their item to the centre of the visible page **at once**, selected, and use the shared sheets in §4.19.
+  - **A selected item** shows a frame and three handles: **✕** (top right) deletes, **↻** (bottom right) rotates and resizes as you drag, **+1** (bottom left) duplicates 16 pt away. Dragging the body moves it; tapping a selected text box opens the text editor.
+- **Editor layout (as in Meitu):**
+  - **Top bar:** ‹ back, the diary name only (no paper size) with a status line ("Draft saved · just now", "Not saved yet"), **Save**, and **⋮**.
+  - **⋮ menu** (scales open from the corner, items stagger in): **Save as My Template** (asks for a name; stores the page background and non-photo items so the New diary sheet lists it first under My templates) and an **Auto-save** switch in the same squish style as the Dark mode switch.
+  - **Auto-save** (on by default): 1.5 s after any change the page is written as a draft (`journal_pages.status = draft`) and also when leaving. Off: the status says "Not saved yet".
+  - **Leaving:** ‹ dims the screen and drops in three buttons with Dayora's own animated icons: **Save as draft** (a page sliding into a folder with a bookmark ribbon; the entry shows as "Draft" in Assets → Diary), **Exit only** (a door swinging open) and **Cancel** (a pencil with a return arrow).
+  - **Edit row** above the tools: **Undo**, **Redo** (a redo stack; any new change clears it) and **Layers**.
+  - **Layers sheet:** every item, top-most first, with a type icon and a name (text preview, "Photo", "Video", "Pen stroke"), **hide**, **lock** (can't be selected or moved), **▲ ▼** to reorder and delete. Tapping a row selects the item. Stored as `canvas_items.hidden`, `canvas_items.locked` and `z`.
+  - **Glass tool bar:** labelled tools on a frosted bar (`expo-blur` `BlurView`, translucent fill, hairline light border). A highlight pill slides to the chosen tool on a spring and the icon gives a small bounce; the options bar above is also glass and slides up. Reduce Motion turns the slide and bounce off.
+- **Media tool:** images and videos. Videos (≤ 60 s, ≤ 100 MB, stored as `media_assets`) play muted on a loop for as long as the diary is open (`expo-video` `VideoView`, `loop`, `muted`, paused when off screen to save battery); when one is selected, a sound button turns its audio on.
+- **Entry details** (⋮ → Entry details): date, mood, weather and place. The header has no details row, so it is about 100 pt tall. Who can see an entry is set with Assets › Share.
+- **Build:**
+  - Drawing and rendering with `@shopify/react-native-skia`: strokes are stored as point lists and smoothed into paths; Apple Pencil pressure is used when available. PencilKit on iOS is an option for later.
+  - Pan, pinch and item drags with `react-native-gesture-handler` + Reanimated, on the UI thread.
+  - Infinite canvas: items stored in world coordinates; a quadtree decides which items are on screen, so only those are drawn; images use thumbnails until zoomed in.
+  - Export pages to PDF (`expo-print`) or PNG.
+  - Shared diaries edited by two people at once sync with a CRDT (Yjs) in V2; until then, the last saved version wins with a conflict copy (§4.9).
+  - Stored in `journals`, `journal_pages` and `canvas_items` (§7).
 
 **Export formats**
 | Format | Use |
@@ -193,7 +290,7 @@ Support photos/videos (within storage limits), **voice notes**, captions, **mood
 PDF, ZIP and HTML are generated by the backend or a local export engine, never only by screenshotting the app.
 
 **Memory composer and display effects:**
-- **Opening the composer:** Memories → **New memory**, ＋ Create → Memory, or Card Studio → **Photos**.
+- **Opening the composer:** Assets → **New memory**, ＋ Create → Memory, or Card Studio → **Photos**.
 - **What the user does:** adds a title, date and space, then adds several photos or GIFs at once (the first one is the cover; tap any photo to make it the cover).
 - **Display effect:** the user picks how the photos are shown. A live preview plays the effect using their own photos:
 
@@ -235,6 +332,30 @@ On the website (Next.js) the Glass Surface component can be used directly. Its S
 
 **Install vs Apply:** *Install* downloads and validates the package. *Apply* opens a sheet listing exactly what will change, with an **"Also change app icon"** switch that is **off by default**.
 
+#### Light, dark and system mode
+- **Setting:** Me → Personalise → **Dark mode**, a Squish switch, plus a "Match my phone's setting" option. The value is `light | dark | system`, stored per device (`AsyncStorage`; synced to the profile only as a preference default for new devices).
+- **Instant apply:** the `ThemeProvider` holds two token sets per theme and swaps them with no restart. `system` follows `Appearance` / `useColorScheme()` and updates live when the phone changes. Set `userInterfaceStyle: "automatic"` in `app.json` so system UI (keyboard, alerts, date pickers) matches.
+- **Every theme defines both modes.** A theme package may supply `modes.dark` tokens. If it does not, Dayora generates them (darken surfaces, raise text contrast, keep the accent hue) and the Studio shows both previews. Photos and user covers are never inverted.
+- **Default dark tokens:**
+
+  | Token | Light | Dark |
+  |---|---|---|
+  | page | #fffaf7 | #16141a |
+  | surface | #ffffff | #221f27 |
+  | ink (text) | #28242c | #f3eef4 |
+  | muted text | #6f6873 | #a9a1ad |
+  | line | #eee8e4 | #34303a |
+  | soft fill | #f3ece8 | #2b2731 |
+  | rose tint / accent | #f8e5e8 / #8f3c55 | #3a2530 / #f4a4b7 |
+  | lavender tint / accent | #ece6fb / #5a3f9e | #2c2640 / #c5b6f5 |
+  | link | #b4536f | #f39ab0 |
+
+  All text pairs must pass WCAG AA (4.5:1) in both modes; this is a CI check on the token files.
+- **The switch:** based on React Bits **Squish Switch** (a 76×38 track and a 30 pt thumb). The thumb stretches sideways and squashes vertically, up to ~36 % depending on speed. It springs into place (stiffness 170, damping 21.5, mass 0.9) and the track colour fades over 320 ms. It can be tapped or dragged, and a drag flips the switch once it passes the midpoint. Dayora adds a sun and moon in the thumb that rotate and cross-fade. The new mode spreads from the switch as a circular wash (~0.7 s) before the page colours settle.
+  - Website: `npx shadcn@latest add @react-bits/SquishSwitch-TS-TW` (needs `motion`).
+  - App: rebuilt with Reanimated (`withSpring`, gesture-driven scale from velocity) and `accessibilityRole="switch"`.
+  - Reduce Motion: no squash or wash; colours change instantly.
+
 #### What changes instantly, and what the phone limits
 | What changes | When | Platform limit | How Dayora handles it |
 |---|---|---|---|
@@ -262,14 +383,46 @@ Save event location/meeting point; **search places**; pin multiple places; see m
 
 Example (prototype): Central Market → Petaling Street (~7 min walk) → Merdeka Square (~12 min) → KL Tower (~42 min); the user's order is 4.6 km / 61 min walking, the optimised order (Merdeka Square → Central Market → Petaling Street → KL Tower) is 3.2 km / 40 min.
 
-**Methods:** store coordinates, place name, address and provider place ID where permitted; use provider geocoding, places, directions and route-optimisation APIs; distinguish walking/driving/cycling/transit; label estimates as estimates; request location only when needed; allow manual address entry. The dark 3D map style in the prototype needs a provider with 3D buildings and custom styling (see §18).
+**Two maps, two jobs:**
+- **Assets › Places (memories):** a world map. Pan, pinch, Ctrl/⌘ + wheel, + / − and double-tap to zoom; detail increases with zoom while lines keep a constant width. Pins sit at each memory's real latitude and longitude; nearby pins merge into count bubbles at world zoom. Each label sits where the user dragged it when creating the memory (`places.label_lat`, `label_lng`), with a leader line; when the map is zoomed out the label keeps the same direction at a minimum distance, and it flips side when it would leave the screen.
+- **Trip outline:** the convex hull of the trip's places in screen space, padded about 30 pt (rounded corners), sampled every 12 pt, given a gentle periodic wobble so it reads as hand-drawn, and smoothed with a closed Catmull-Rom spline into Bézier curves. It is drawn in the trip's colour: a dashed edge that draws itself in, then a fill that fades in. The map flies to fit the trip, leaving room for the trip card.
+- **New memory:** a **Place** button in the header opens a sheet with place search, suggestions and a mini map with the pin; the user **drags the name label** to where it should sit. Saved to `places` with the memory.
+- **Map tab (planning):** real streets, parks, rivers, rail and buildings, tilted in 3D, with the walking route drawn along real roads and numbered stops. The place sheet drags down to close.
 
-**Prerequisites:** choose provider after reviewing price, quotas, attribution and coverage; restrict API keys; define fallback when directions/geocoding fail.
+**Map service (recommended):**
+
+| Need | Recommended | Notes |
+|---|---|---|
+| Map in the app | `@maplibre/maplibre-react-native` (needs an Expo dev build), `maplibre-gl` on the web | Open source; works with any vector tile source; 3D buildings and pitch for the Map tab |
+| Tiles while building | **OpenFreeMap** (no key, no sign-up, OpenStreetMap data) | A free public service that can change; keep the style URL in one config value |
+| Tiles at launch | **MapTiler** or **Stadia Maps** (paid plans), or a self-hosted **Protomaps** PMTiles file | Their free plans are for testing or non-commercial use only |
+| Not to use | `tile.openstreetmap.org` | Its tile usage policy forbids heavy use by apps |
+| Place search | **Photon** (Komoot) or **Nominatim** | Nominatim allows at most 1 request per second; cache results and self-host for scale |
+| Walking routes | **OpenRouteService** (free key), or OSRM / Valhalla self-hosted | Walking, cycling and driving profiles; stop-order optimisation with ORS `optimization` (VROOM) |
+| Alternative | Google Maps Platform or Mapbox | Per-SKU free monthly caps then paid; ties the app to one provider |
+
+**Attribution:** always show "© OpenStreetMap contributors" (plus the tile provider and Natural Earth where used) on every map, as the ODbL requires.
+
+**Methods:** store coordinates, place name, address and provider place ID where permitted; distinguish walking/driving/cycling/transit; label estimates as estimates; request location only when needed; allow manual address entry; keep tile, search and routing URLs in server config so providers can be swapped.
+
+**Prototype note:** the clickable prototype cannot load map tiles or call map services (its host blocks other servers), so it draws **real geography baked in once**: Natural Earth countries and coastlines, OpenStreetMap islands, central-KL streets from the Overpass API and a City Walk route computed once by OSRM (3.2 km).
+
+**Prerequisites:** confirm the tile plan, quotas, attribution and coverage before launch; restrict API keys; define a fallback when directions or search fail.
 
 ### 4.8 Calendar import & export
+**What `.ics` is:** the standard calendar file format that Google Calendar, Apple Calendar and Outlook all read and write. People get them for school terms, public holidays, flight or concert bookings, or an event someone emailed. **Import .ics** (in ＋ Create, "Copy events from a calendar file") is a **one-time copy**: Dayora reads the file, shows a preview, flags duplicates, and adds the chosen events. Later changes to the file are not followed. **Calendar sync** (Me → Calendar sync) is different: an ongoing connection to Google, Apple or Outlook that keeps both sides up to date.
+
 Support `.ics` and **CSV** import/export, duplicate detection, import preview and optional **Google, Apple and Outlook/Microsoft** integrations. Use iCalendar-compatible parsing, OAuth minimum scopes, provider IDs/sync tokens, timezone handling and retry-safe sync. File import/export is not the same as continuous two-way provider synchronisation.
 
 ### 4.9 Sharing, sync & data portability
+**One Share flow (Assets header):** the only Share button in the app (Card Studio's ⋮ and open albums no longer have one). A bottom sheet with step dots, ‹ to go back, and drag down to close:
+1. **What:** Timeline · Albums · Diary · Cards · Places, then the item: Timeline = last 7 days / this month / a custom range (calendar pop-up); Albums = any album; Diary = a whole diary or one entry; Cards = saved cards only (a draft must be saved in Card Studio first); Places = a trip or one place.
+2. **How:** **In Dayora** or **Other apps**.
+3. **Who can see it:** In Dayora = a space (Us · Family · Friends) or **Choose people** from connected friends, each with a permission (albums: Can view / Can add / Can edit; diary: Can view / Can comment; places: Can view / Can add; cards and Timeline: Can view). **No link** for connected people. Other apps = anyone with the link, link expiry (24 h / 7 d / Never) and an optional password.
+4. **When:** **Deliver now** or **Pick a date** (calendar pop-up with a time). For Other apps, a date means **the link opens on that date** (a time capsule).
+
+A summary and **Share** finish it with a success animation. Albums keep the new share setting, a card becomes Sent or Scheduled, a diary entry shows "Shared with …". Other apps then lists WhatsApp, Telegram, Messenger, WeChat (copies the link), Email, Copy link and **Export file** (PDF or ZIP), using the native share sheet where available. Stored as `share_grants` (§7).
+
 **Sharing:** share selected events, memories, walks and cards through secure links or the device share sheet (Android Sharesheet, iOS share sheet, Web Share API with download/copy-link fallback), so WhatsApp, Telegram, WeChat, email and others appear when installed. Confirm third-party API support before promising direct publishing or automated messaging.
 
 **Privacy levels for anything shared:** Private · Only me and my partner · Selected family members · Anyone with the link · **Password-protected link** · Public. Links can expire and can be revoked at any time. Never expose permanent public storage URLs for private media.
@@ -286,12 +439,12 @@ Use cases: checklist suggestions; gift brainstorming; itinerary and date-plan dr
 AI suggestions are drafts, not automatic actions. Add rate/token limits, cost controls, provider error handling, generated-content labels and manual alternatives. Never expose another member's private content.
 
 ### 4.11 AI Memory Summary
-User selects date range and source memories; app shows included records; backend checks permissions and minimises data; AI creates a draft (monthly or **yearly recap**, **memory book**) with source links; user edits, saves, exports or discards. Make this opt-in. Do not present inferred details as facts. Allow deletion of generated summaries.
+User selects date range and source memories; app shows included records; backend checks permissions and minimises data; AI creates a draft (an **event recap** for On this day (§4.4), a monthly recap, or a **memory book**) with source links; user edits, saves, exports or discards. Make this opt-in. Do not present inferred details as facts. Allow deletion of generated summaries.
 
 ### 4.12 Card Studio *(new)*
 Design and send cards for special days — Christmas, Valentine's, birthdays, anniversaries, Lunar New Year, Raya, Deepavali — inside the app.
 
-**Entry points:** ＋ Create → Card; the Card section of an event; Me → Cards; "Reply with a card" when receiving one.
+**Entry points:** ＋ Create → Card; the Card section of an event; Assets → Cards; "Reply with a card" when receiving one.
 
 **Card types** (the creator picks one; each opens differently for the receiver):
 | Type | What the receiver sees in the app | Release |
@@ -309,10 +462,26 @@ Design and send cards for special days — Christmas, Valentine's, birthdays, an
 **Editor:**
 - Layers: background (colour, gradient, pattern, image), photo (from Memories), text (fonts, curved text, placeholders), stickers, shapes, frames, Lottie effects, pop-up layers.
 - Snap guides, alignment, undo/redo, lock elements, duplicate, layer order.
-- Three views: **2D** (edit each panel flat; folded and pop-up cards show Front / Inside / Pop-up tabs), **3D** (drag with one finger to spin the card a full 360° and tilt it; double-tap resets; Closed/Half/Open sets how far it opens; arrow keys rotate it for keyboard users; the receiver can spin the card the same way after it opens), **▶ Play** (the receiver's full opening experience).
+- Three views: **2D** (edit each panel flat; folded and pop-up cards show Front / Inside / Pop-up tabs), **3D** (drag with one finger to spin the card a full 360° on both axes with no tilt limit, so the back and underside show too; the back reads "Made with Dayora" and the date; faces turned away are hidden; double-tap resets; Closed/Half/Open sets how far it opens; arrow keys rotate it for keyboard users; the receiver can spin the card the same way after it opens), **▶ Play** (the receiver's full opening experience).
 - An animation timeline: each step has a trigger (`onOpen`, `onTap`, `onShake`, `afterMs`) and an effect (pop, fly-in, write-on, confetti, hearts, snow, sparkle, fade, sound).
 - Placeholders such as `{{recipient}}`, `{{sender}}`, `{{date}}` and `{{days_together}}` are filled automatically.
 - **Photos with effects:** the **Photos** tool opens the memory composer in card mode ("Add to card"). A card can hold a photo group shown with any display effect from §4.4: a Holo photo on the front, a Circular ring inside a pop-up, Morph between two photos as the card opens. It is stored as a `photo_group` layer with `photo_effect`.
+
+**Editor layout (Meitu-style, phone first):**
+- **Top bar:** ‹ back, a pill switch **2D · 3D · Play** in the centre, **Save** and **⋮**. Under it: the card name only (the state shows in Assets › Cards).
+- **Stage** fills the screen behind the controls. **Pinch** to zoom (50–300%; trackpad pinch, Ctrl/⌘ + wheel, scroll or + / − on the web), drag to pan when zoomed, **double-tap** to reset. A badge shows the zoom level while it changes. In 3D one finger spins the card and two fingers zoom.
+- **Edit row** over the stage: **Undo · Redo · Layers** on the left, **hold to compare** with the version that was opened on the right.
+- **Bottom panel, fixed to the bottom of the screen:** a frosted, sideways-scrolling tool bar (**Animation · Format · Message · Text · Photos · Sticker · Pop-up · Effects · Background**) with a sliding highlight. The chosen tool's settings sit just above it: **Animation** = the opening timeline (each step can be turned off) plus sound and vibration; **Format** = card type and size; **Message** = the To and note fields; **Text** and **Sticker** add items to the Front or Inside face (stored in the card with the face they are on, edited in 2D with the shared handles, shown in place in 3D and Play; §4.19); **Pop-up** includes the cover icon; **Background** = presets plus the colour picker.
+- **⋮ menu:** **Publish as template**, **Duplicate**, **Delete draft**. Sharing happens in **Assets › Share** (§4.9); saving shows "Saved. Share it from Assets › Share."
+- **Leaving with unsaved changes:** the same **Save as draft · Exit only · Cancel** menu as the diary.
+
+**Sharing (always after saving, from Assets › Share):**
+- Only saved cards can be picked in the Share flow; a draft must be saved in Card Studio first.
+- The two choices:
+  1. **In Dayora:** pick people or spaces, then **Now** or a delivery date (the occasion's date is offered, e.g. 14 Feb). Creates `card_sends`; the card's status becomes *sent*.
+  2. **Other apps:** a private link (`/c/[id]`, §4.9 `share_links`). The app uses the native share sheet (`expo-sharing` / React Native `Share`), which lists WhatsApp, Telegram, WeChat and every other installed app. On the web, `navigator.share` where available, otherwise direct links: WhatsApp `https://wa.me/?text=`, Telegram `https://t.me/share/url?url=`, Messenger, Email `mailto:`, and **Copy link** (WeChat has no web share URL, so it copies the link).
+
+**Assets → Cards:** three tabs without counts. **Templates** (type and occasion chips scroll sideways), **My cards** (a ＋ New card tile, then every card the user made with its status: Draft, Saved or Sent; tapping one reopens it in Card Studio) and **Received** (sealed cards first, then opened ones).
 
 **How the 3D pop-up works:** every element has a `depth` (layer) and a `fold` (which crease it is attached to). The opening angle (0–180°) drives each layer's rotation and rise using Reanimated 3D transforms (`perspective`, `rotateX`, `translateZ`). Layers are flat images moved in 3D, so no game engine is needed and it runs smoothly on mid-range phones. Effects use Lottie, `expo-haptics` and built-in sounds; `expo-sensors` adds tilt parallax. The optional full 3D object would use `@react-three/fiber` with `expo-gl`.
 
@@ -322,7 +491,7 @@ Design and send cards for special days — Christmas, Valentine's, birthdays, an
 - In the app to a person in a shared space, with optional **scheduled send** on the special day.
 - As a private web link opened on the website at `/c/[id]` with the same opening animation (expiring and revocable, optional password).
 - Export as PNG or PDF (print) or MP4 (the opening animation).
-- The receiver can **Save to Memories** and **Reply with a card**.
+- The receiver can **Save to Assets** and **Reply with a card**.
 
 **Templates:** built-in templates grouped by occasion, size and card type; community templates per §4.14. Using a template creates the user's own editable copy.
 
@@ -387,6 +556,156 @@ The effects used across Home, Memories, Themes and Cards follow components from 
 - **Performance budget:** 60 fps on a mid-range Android phone. At most 20 images are loaded into an effect at once, as downscaled thumbnails (≤1080 px). GIFs play only in the front card. Shaders compile once per session.
 - **Data:** the user's choice is stored as an enum — `stack | bounce | morph | holo | circular | flex | depth` — in `memories.display_effect` and card `photo_effect`. New effects are added to the enum, and old apps fall back to `stack`.
 
+### 4.16 Profile card, friends & permissions *(new)*
+**Profile card (holo friend card).** Every user has one portrait card (≈330×500 pt). It shows:
+- their cover picture
+- their profile picture
+- name and @handle
+- "On Dayora since…"
+- a QR friend code
+
+Design options are edited in **Me → Edit**:
+- foil: Rainbow, Rose gold, Silver, Midnight
+- pattern: Glitter, Stars, Lines, None
+- QR layout: QR right or QR bottom (front only; the back has no QR, so the option is hidden while editing the back)
+
+A foil, pattern and glare layer follows a finger drag. On a phone it follows the gyroscope (`expo-sensors` `DeviceMotion`, throttled to 30 Hz, off when Reduce Motion is on). The layers are drawn with Skia, using the same approach as the Holo memory effect in §4.15.
+
+**Tilt with phone:** touch already works (a finger is a pointer: swipe sideways to flip, drag to tilt). The card overlay also has **Tilt with phone**:
+- **App:** `expo-sensors` `DeviceMotion` (rotation beta/gamma), no permission prompt needed.
+- **Web:** `DeviceOrientationEvent`. iOS Safari needs `DeviceOrientationEvent.requestPermission()` called from the tap; Android needs nothing. When the page runs inside an iframe (e.g. an embedded preview) the frame needs `allow="accelerometer; gyroscope"`, otherwise no events arrive.
+- **Mapping:** the angle when turned on is "level". Changes map to ±18° of tilt (beta → rotateX, gamma → rotateY), smoothed (lerp 0.15 per frame), and the glare and foil follow.
+- **Fallbacks:** if permission is refused or no events arrive within 1.5 s, the switch turns off with "Motion isn't available here. Drag the card instead." Reduce Motion disables it.
+
+**Two sides with a flip** (React Bits **Flip Card** style):
+- **Front:** what is described above. **Back:** a second picture the user chooses (upload, one of 6 presets, or "Same as cover"), full-bleed, with an optional caption (≤ 60 characters), the @handle and a small Dayora mark. The foil and glare cover both sides.
+- **Flipping:** tap the card, press **Flip**, or drag sideways. The card follows the finger (≈0.6° per pt); past 90° it commits, and a fast flick (> 0.45 pt/ms) commits too. It settles on a spring (rotateY 0 ↔ 180°, perspective 1000, slight overshoot). Vertical drags still tilt the card. Reduce Motion: a cross-fade.
+- Friends' cards (Add friends) flip the same way.
+- **Build:** website: `npx shadcn@latest add @react-bits/FlipCard-TS-TW`. App: two faces with `backfaceVisibility: 'hidden'`, Reanimated `rotateY` driven by a Pan gesture, `withSpring` to settle.
+- **Edit profile & card:** name (the handle can't be changed here), profile picture (photo or 4 initials styles), background (photo/GIF or built-in covers), foil, pattern and layout, all with a live preview. **Card front / Card back** tabs flip the preview to the side being edited. Uploads are resized on the device (avatar ≤ 400 px, cover and card back ≤ 1600 px) before upload.
+- **Save PNG:**
+  - The user picks **Front**, **Back** or **Both** (one side-by-side image).
+  - `react-native-view-shot` `captureRef` at 3× scale (≈990×1500 px) captures the card without tilt.
+  - `expo-media-library` `saveToLibraryAsync` saves it, asking only for add-only photo permission (`writeOnly`).
+  - On the website, the card is drawn on a canvas and downloaded.
+- **Share:** `expo-sharing` / the native share sheet with the PNG and the invite link. Recipients without the app open the link on the website, which shows the card and store buttons.
+
+**What the QR holds.** Only an invite URL such as `https://dayora.app/f/<token>`:
+- The token is random, at least 128 bits, stored hashed, expires after 30 days, and is rotated by **Reset code**.
+- It never encodes the user id, phone number or email.
+- The URL opens the app through universal links / Android App Links (`expo-router` handles `/f/[token]`), or the website if the app is not installed.
+- Generated with `react-native-qrcode-svg`, error correction level M, with a quiet zone, dark modules on a white panel so any camera can read it.
+
+**Ways to add a friend** (the Add friends screen: *Scan · My code · Nearby*, plus search):
+1. **Scan a card:**
+   - `expo-camera` `CameraView` with `barcodeScannerSettings={{ barcodeTypes: ["qr"] }}`.
+   - Or **upload a picture of a code**: `expo-image-picker` + `Camera.scanFromURLAsync`.
+   - The phone's own camera app also works because the code is a normal URL.
+2. **My code:** shows your card large with the QR, **Share invite link** and **Reset code**.
+3. **Nearby** *(V1.5)*: both people open Nearby. Each phone sends an approximate location (≈100 m) and a short-lived session id to the server, which matches phones open at the same time within ~50 m. Later versions can add Bluetooth LE (`react-native-ble-plx`) for indoor accuracy. Nothing is kept once the screen closes.
+4. **Find by @handle or phone number:** phone search finds only people who turned on *"Let people find me by phone number"* (off by default).
+5. **Contacts matching** *(optional, V1.5)*:
+   - `expo-contacts` reads numbers on the device, normalises them to E.164, hashes them with a server pepper, and sends only the hashes.
+   - Results show "Friends on Dayora". Address books are never stored.
+6. **Invite link** sent through any app.
+
+**Friend requests:**
+- Adding someone sends a **request** they must accept; nothing is shared before that.
+- The sender picks which space the friend goes into (Friends / Us / Family) and the location-sharing choice.
+- Recipients can accept, decline silently, or **block and report**.
+- Abuse limits:
+  - ≤ 30 requests per day
+  - ≤ 5 to the same person per month
+  - code scans rate-limited per token
+  - reset codes invalidate pending scans
+
+**Location sharing with friends:**
+
+| Setting | Options | Default |
+|---|---|---|
+| Who | Per person, set while adding a friend or later from their profile | — |
+| When | **Off** · **During shared events** (from 1 h before until the event ends) · **Until I stop** | **Off** |
+| Precision | **Approximate** (rounded to ~1 km, shown as a circle) · **Precise** | Approximate |
+
+- **Where it shows:** the Map's **Friends** layer, with "sharing until 9 pm · updated 2 min ago · approximate".
+- **What is stored:** `last_locations` holds only the latest position, deleted when it expires (≤ 24 h). There is no location history.
+- **Pausing and visibility:**
+  - Users can pause all sharing from one switch.
+  - The app shows who can currently see them.
+- **Tracking:** foreground updates use `expo-location` `watchPositionAsync`. "Until I stop" needs background updates (`expo-task-manager` + `Location.startLocationUpdatesAsync`). These are requested **separately and only when that option is chosen**:
+  - **iOS:** "Always" permission and the `location` background mode. Show the blue indicator.
+  - **Android:** `ACCESS_BACKGROUND_LOCATION` and a foreground service with a persistent notification. Android 11+ sends the user to Settings for "Allow all the time".
+  - Both stores need a written justification for background location.
+
+**Permission matrix:**
+
+| Permission | Used for | Library | iOS | Android | When it is asked |
+|---|---|---|---|---|---|
+| Camera | Scan friend codes, take a profile picture | `expo-camera` | `NSCameraUsageDescription` | `CAMERA` | First tap on **Scan** |
+| Photos (read) | Profile picture, cover, code from a picture | `expo-image-picker` | The system picker needs no permission; limited library access is supported | Android 13+ photo picker needs none | Only when picking |
+| Photos (save) | Save card PNG | `expo-media-library` | Add-only: `NSPhotoLibraryAddUsageDescription` | Not needed on Android 10+ (MediaStore) | First **Save PNG** |
+| Location (while using) | Map, Nearby, sharing during events | `expo-location` | `NSLocationWhenInUseUsageDescription` | `ACCESS_COARSE_LOCATION` first; `ACCESS_FINE_LOCATION` only for Precise | First use of Nearby, Map location or sharing |
+| Location (background) | "Until I stop" sharing | `expo-location` + `expo-task-manager` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` + foreground service | Only when that option is chosen |
+| Contacts | Find friends already on Dayora | `expo-contacts` | `NSContactsUsageDescription` | `READ_CONTACTS` | Only from "Find from contacts" |
+| Notifications | Friend requests, reminders | `expo-notifications` | Standard prompt | `POST_NOTIFICATIONS` (13+) | After the first event reminder or sent request |
+| Bluetooth *(V2)* | Nearby indoors | `react-native-ble-plx` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_SCAN` / `BLUETOOTH_ADVERTISE` | Only from Nearby |
+
+**Permission UX rules:**
+- **Never ask at launch.** Ask at the moment of use, after an in-app explanation sheet that says what is used and what is not ("Nothing is recorded"). The system prompt appears only after the user taps **Allow** on that sheet.
+- **If the user says no:** the feature shows a friendly off state with **Open Settings** (`Linking.openSettings()`) and an alternative (upload a picture, search, invite link).
+- Re-check permission status when the app returns to the foreground (`AppState`), because users change it in Settings.
+- **Everything works with every permission declined.**
+- **Me → Privacy & permissions** lists each permission, what uses it, and its current state, with a link to Settings and "Who can see my location".
+- **Purpose strings** are written in plain language, translated, and match the store privacy labels (App Store privacy details, Play Data safety).
+
+### 4.17 Signature: the Home greeting *(new)*
+The greeting at the top of Home ("Good morning, sunshine.") is the user's **Signature**, edited in **Me → Personalise → Signature** with a live preview of the Home header.
+
+**Default (Automatic):** greets by the time of day in the user's time zone: **Good morning** 05:00–11:59, **Good afternoon** 12:00–16:59, **Good evening** 17:00–20:59, **Good night** 21:00–04:59. The time zone comes from the device (`expo-localization` / `Intl.DateTimeFormat().resolvedOptions().timeZone`), or the profile's home time zone if the user chooses it while travelling. The preview has Now / Morning / Afternoon / Evening / Night chips to try each.
+
+| Option | Choices |
+|---|---|
+| **Text** | Automatic, or **My own text**. Insert tokens: `{greeting}` `{name}` `{weekday}` `{days to next special day}`. Accent words (the coloured part, like "sunshine.") are separated with `|`; several phrases can rotate |
+| **Style for** | Main text or Accent words, each with its own settings |
+| **Font** | DM Sans, Playfair Display Italic, Fraunces, Caveat, Dancing Script, Pacifico, Space Grotesk, Nunito (all SIL Open Font Licence, bundled with `expo-font`) |
+| **Colour** | Brand swatches, a custom colour, or a gradient (e.g. rose → lavender) |
+| **Size, weight, spacing** | 22–40 pt, regular to bold, letter spacing |
+| **Highlight** (accent words) | None · Marker · Squiggle underline · Pill · Outline · Glow |
+| **Animation** | None · Type on · Shine · Gradient flow · Wave · Blur in · Rotating word (Dayora rebuilds of the React Bits text effects) |
+| **When it's too long** | **Scroll** (marquee that pauses 1.5 s at each end, with faded edges) · Shrink to fit · Wrap to 2 lines; scroll speed |
+| **Layout** | Left or centre; show or hide on Home; Reset to default |
+
+- **Overflow:** Home measures the text against the space available (`onLayout`) and only starts the marquee when it really overflows.
+- **Reduce Motion:** animations and the marquee stop; long text wraps instead.
+- **Build:** text effects with Reanimated (per-character shared values for Wave, Type on and Blur in; an animated `LinearGradient` mask for Shine and Gradient flow; `MaskedView` for gradient text). Highlights are drawn behind the accent words with `react-native-svg`.
+- **Stored** in `user_preferences.signature_json` and synced across devices.
+
+### 4.18 Search & Saved *(new)*
+**One search for everything**, opened from Home (all types) or Calendar (starts on **Events**).
+- **Opening animation (≈0.45 s, springy):** the round search button grows into a full-width bar; the magnifier slides left inside it; **‹ back** fades in on the left and **Saved** (bookmark) pops in on the right; the content below rises in and the keyboard opens. Back plays it in reverse and returns to the screen that opened it.
+- **Before typing:** recent searches (with Clear), a **Browse** grid (Events, Memories, Diary, Albums, People, Places, Cards, Gifts & budget), then suggestions: the next special days, On this day, people you see often.
+- **While typing:** a sticky row of scope chips: **All · Events · Memories · Diary · Albums · People · Places · Cards**. Results are **grouped by type**, not by screen: Timeline is a way of viewing memories, so memories, diary entries and milestones each land in their own group. On **All**: Top results (best 3 of any type), then Events (upcoming first), Memories, Diary, Albums, People, Places, Cards & gifts (newest first), 3 per group with **See all**. Matches are highlighted. Filters: space and date range.
+- **No results:** "Create an event called '…'" and "Find places named '…' on the Map".
+- **Saved:** anything can be bookmarked from its own screen (events, memories, places, cards, gift ideas), and searches can be pinned. Saved opens as a tabbed list (All · Events · Memories · Places · Cards).
+- **Build:** a local SQLite **FTS5** index on the device gives instant, offline results for the user's own data. For shared spaces, the server uses PostgreSQL full-text search (`tsvector` with `unaccent`, plus `pg_trgm` for typos). **Every result passes the same visibility checks as the item itself**: private diary entries never appear in another member's search. Recent searches stay on the device; saved items are stored in `saved_items`.
+
+### 4.19 Stickers, text & shapes (Diary and Card Studio) *(new)*
+Both editors share one set of sheets, modelled on Meitu, Canva, LINE and Instagram.
+
+**Sticker sheet:** covers the edit row and tools (about half the screen), glass or dark to suit the mode.
+- **Top row:** ✕ · **For You** · **Live** · ✓. **Second row:** search (by tag), then chips: Recents · Popular · New · Seasonal (Lunar New Year, Hari Raya, Deepavali, Christmas, Mid-Autumn) · Birthday · Love · Emoji · Food · Travel · Animals · Words · Doodles · Frames & tape · Weather · Nature.
+- **Grid** of 4 columns. The first tile is **＋ Custom**: pick a picture from the gallery, choose Original / Circle / Rounded / Die-cut (white outline); it is resized to 320 px and kept in the user's sticker library (stored as `stickers` with a `media_assets` image). Background removal is V1.5 (on-device segmentation).
+- **Tapping a sticker adds it at once** in the centre, selected; the sheet stays open and Recents updates. **✓** (or dragging the sheet down) keeps everything; **✕** removes what was added while the sheet was open, as one undo step.
+- **Live stickers** animate on the page (bounce, twinkle, heartbeat, wiggle, float, snow) and stop with Reduce Motion. Ship as Lottie or Skia animations.
+
+**Text:** the Text tool puts an "Add text" box in the centre at once and opens the text sheet: ✕ · **Art · Live · Styles · Fonts** · ✓, with search, Recents, Trending, Daily, Travel, Love, Food and Birthday.
+- **Art:** about 16 text-art presets (pill, serif caption, bubble outline, ribbon, neon glow, handwritten underline, stamp, tape label, speech bubble, gradient fill, shadow pop, ticket, polaroid caption…). **Live:** typewriter, bounce, wave, glow pulse, shake, fade-in. **Styles:** colour (colour picker), outline, background (none / pill / box / tape), shadow, align, size, letter spacing, opacity. **Fonts:** about 10 Google Fonts (OFL), including Noto Sans SC for Chinese.
+- **Tapping the selected text box** opens the full-screen **text editor**: the page blurs, the text shows large in the centre, and the input sits at the bottom with random style, clear and ✓. Tabs: **Phrases** (ready-made lines by category) · **Keyboard** (Text / Emoji / Kaomoji / Symbols pickers that insert at the cursor) · **Styles** · **Fonts**. An empty box is removed on ✓.
+
+**Shapes:** about 30 shapes in groups: Basic (square, rounded square, circle, oval, triangles, diamond, pentagon, hexagon, octagon), Stars & badges, Lines & arrows (line, dashed, arrow, double, curved, squiggle), Callouts (speech bubbles, thought cloud) and Fun (heart, cloud, moon, lightning, drop, flower, ribbon, tag, check, cross, plus). Options: Outline / Fill / Both, colour, line width, solid or dashed. Tapping a shape adds it at once.
+
+**Items:** every sticker, text box and shape is a `canvas_items` row with `rotation`, `scale` and `style_json`; cards keep the same item shape inside `card_json` with the face it belongs to.
+
 ## 5. Non-functional requirements
 
 | Area | Requirement |
@@ -418,7 +737,7 @@ Suggested initial targets (validate under expected load): p95 ordinary API reads
 | Background jobs | Queue/worker or scheduled server functions | Reminders, sync, media processing, package validation, exports |
 | Local data | SQLite on device + sync queue | Offline-first sync |
 | Push | APNs and FCM | iOS/Android notifications |
-| Maps | Google Maps Platform or Mapbox — see §18 | Places, geocoding, directions, route optimisation |
+| Maps | MapLibre (`@maplibre/maplibre-react-native`, `maplibre-gl` on web) with OpenFreeMap during development and MapTiler / Stadia / Protomaps at launch; Photon or Nominatim search; OpenRouteService or OSRM routing — see §4.7 | Vector maps, 3D tilt, search, walking routes, stop optimisation |
 | AI | Provider-agnostic backend adapter | Provider flexibility and cost control |
 | Monitoring | Sentry or equivalent | Crash and API monitoring |
 | CI/CD | GitHub Actions + EAS Build; Vercel for the website | Repeatable builds/releases |
@@ -466,7 +785,8 @@ Start with a modular monolith. Keep business rules on the backend, use typed con
 | gifts | id, event_id, person_id, title, status, cost, link |
 | expenses | id, event_id, category, planned_amount, actual_amount, currency, paid_by, receipt_asset_id |
 | milestones | id, space_id, title, occurred_at, location, people, is_future |
-| places | id, owner_id, event_id, name, address, latitude, longitude, provider_place_id |
+| places | id, owner_id, event_id, memory_id, trip_id, name, address, latitude, longitude, label_lat, label_lng (where the user placed the name), provider_place_id |
+| trips | id, owner_id, space_id, name, colour, start_date, end_date, cover_asset_id — groups places for the Places outline |
 | walks | id, space_id, event_id, title, date, preference (fastest/shortest/relaxed), total_distance_m, total_minutes |
 | walk_stops | id, walk_id, place_id, position, stay_minutes, leg_minutes |
 | memories | id, owner_id, event_id, space_id, visibility, type, mood, caption, cover_asset_id, display_effect (stack/bounce/morph/holo/circular/flex/depth), created_at |
@@ -476,12 +796,29 @@ Start with a modular monolith. Keep business rules on the backend, use typed con
 | theme_versions | id, theme_id, version, package_key, schema_version, checksum |
 | theme_installs | user_id, theme_version_id, applied_at, icon_id |
 | card_templates | id, creator_id, name, card_type, size, occasion, licence, status, package_key, use_count |
-| cards | id, owner_id, template_id, event_id, card_json (photo_group layers carry asset ids + photo_effect), created_at |
+| cards | id, owner_id, template_id, event_id, name, status (draft/saved/sent), card_json (photo_group layers carry asset ids + photo_effect), created_at, updated_at |
 | card_sends | id, card_id, recipient_user_id, share_link_id, scheduled_at, opened_at |
 | creator_profiles | user_id, handle, bio, followers, payout_status |
 | content_reports | id, reporter_id, resource_type, resource_id, reason, status |
 | invitations | id, space_id, token_hash, expires_at, status |
+| albums | id, owner_id, space_id, title, colour, cover_asset_id, kind (manual/smart), smart_rule_json, created_at |
+| album_items | album_id, media_asset_id, position, added_by, added_at |
+| album_members | album_id, user_id or space_id, role (view/add/edit), invited_by, created_at |
+| on_this_day_prompts | id, user_id, source_type (event/memory), source_id, shown_on, status (shown/snoozed/hidden/opened) |
+| journals | id, owner_id, space_id, name, cover, paper (a4/a5/letter/square/phone/infinite), template_id, visibility |
+| journal_pages | id, journal_id, position, entry_date, mood, weather, place_id, visibility, template_bg, status (draft/saved), updated_at |
+| diary_templates | id, owner_id, name, paper, background, items_json (no photos or videos), created_at |
+| canvas_items | id, page_id, kind (stroke/text/sticky/photo/video/sticker/shape), x, y, w, h, rotation, scale, z, hidden, locked, style_json (font, colour, outline, background, art preset, live effect, fill mode, dash), data_json (points, text, shape id, sticker id, asset id, sound on/off), updated_at |
+| stickers | id, owner_id (null for built-in), pack, tags, kind (static/live/emoji/custom), shape (original/circle/rounded/diecut), media_asset_id, created_at |
+| saved_items | user_id, resource_type, resource_id, created_at (bookmarks for Search → Saved) |
+| profiles | user_id, handle (unique), avatar_asset_id, cover_asset_id, card_design_json (foil, pattern, layout), card_back_json (kind preset/image/cover, asset id, caption), findable_by_phone, phone_hash |
+| friend_invites | id, owner_id, token_hash, expires_at, revoked_at, scan_count |
+| friendships | id, requester_id, addressee_id, status (pending/accepted/declined/blocked), space_id, created_at, responded_at |
+| location_shares | id, owner_id, viewer_id, mode (off/events/always), precision (approximate/precise), expires_at, paused |
+| last_locations | user_id, lat, lng, accuracy_m, updated_at, expires_at — latest position only, no history |
+| user_preferences | user_id, appearance (light/dark/system), dock_style, locale, signature_json (text mode, custom text, accent words, fonts, colours, size, highlight, animation, overflow, alignment, show) |
 | share_links | id, resource_type, resource_id, permissions, password_hash, expires_at, revoked_at |
+| share_grants | id, owner_id, item_type (timeline/album/diary/journal_page/card/trip/place), item_id, range_start, range_end, channel (in_app/link), grantee_user_id or grantee_space_id, permission (view/add/edit/comment), deliver_at, link_token (hashed), expires_at, password_hash, created_at, revoked_at |
 | sync_changes | id, device_id, table_name, row_id, op, version, created_at |
 | audit_logs | id, actor_id, action, resource_id, created_at |
 
@@ -552,7 +889,7 @@ Time estimates should be assigned only after team size and delivery constraints 
 
 ### Phase 5 — Shared spaces: Couple, Family & Friends modes
 - **Goal:** collaboration with clear privacy boundaries.
-- **Activities:** spaces and invitations; membership roles; space switcher; shared calendars/events; task assignment; shared memories; people profiles; relationship timeline; member management; audit events.
+- **Activities:** spaces and invitations; membership roles; space switcher; shared calendars/events; task assignment; shared memories; people profiles; relationship timeline; member management; audit events; **holo friend card with QR invite, scan and upload a code, friend requests, block/report, permission explanation sheets**. Nearby, contacts matching and live location sharing follow in V1.5 (Phase 7).
 - **Methods:** RBAC, RLS, invitation token lifecycle, permission matrix tests, audit logging, realtime updates where useful.
 - **Prerequisites:** stable user, event, memory and permission models.
 - **Deliverables:** shared spaces, invitations, roles, relationship timeline and collaboration.
@@ -576,7 +913,7 @@ Time estimates should be assigned only after team size and delivery constraints 
 
 ### Phase 8 — AI assistance
 - **Goal:** add useful AI without compromising control or privacy.
-- **Activities:** checklist suggestions; gift brainstorming; itinerary drafts; message/card text writer; free-date finder; memory summary and yearly recap; usage limits; cost tracking; feedback and quality evaluation.
+- **Activities:** checklist suggestions; gift brainstorming; itinerary drafts; message/card text writer; free-date finder; memory summary and On this day event recaps; usage limits; cost tracking; feedback and quality evaluation.
 - **Methods:** structured JSON/schema output, authorised context retrieval, prompt versioning, human approval before writes, evaluation datasets and cost monitoring.
 - **Prerequisites:** stable event/memory APIs, privacy policy, AI provider account and budget controls.
 - **Deliverables:** AI assistant features and safety controls.
@@ -630,6 +967,12 @@ Critical scenarios: leap years/timezone changes; lunar dates across years; revok
 - [ ] Data retention, deletion and backup retention policies.
 - [ ] Account and data export/deletion flows.
 - [ ] Explicit photo, calendar, location, motion-sensor and notification permissions.
+- [ ] Permissions asked only at the moment of use after an explanation sheet; every feature has a no-permission path; Settings deep link on denial.
+- [ ] Friend QR/invite tokens: random ≥128-bit, hashed at rest, expiring, revocable with Reset code; never encode user id, phone or email.
+- [ ] Friend requests need acceptance; block and report; rate limits on requests, scans and handle/phone lookups (anti-enumeration).
+- [ ] Location sharing off by default, per person, time-limited, approximate by default; only the last position is stored and it expires; one-tap pause; background location requested separately with store justifications.
+- [ ] Contact matching uses peppered hashes of normalised numbers; address books are never uploaded or stored.
+- [ ] Saved/shared card images contain no hidden metadata (strip EXIF/location).
 - [ ] Minimise personal data sent to AI services.
 - [ ] Incident response and breach handling process.
 - [ ] Review target-market privacy laws (e.g. Malaysia PDPA and Singapore PDPA) with qualified legal advice.
@@ -678,6 +1021,35 @@ Critical scenarios: leap years/timezone changes; lunar dates across years; revok
 | Card Studio — 3D pop-up & interactive | High | High | V1.5 |
 | Offline-first sync | High | High | V1.5 |
 | Alternate app icons / icon packs | Medium | Medium | V1.5 |
+| Dark / light / system mode | High | Low-medium | MVP |
+| Me cover + holo friend card (save PNG, share) | High | Medium | V1 |
+| Add friends: QR scan, my code, handle search, requests | High | Medium | V1 |
+| Nearby + contacts matching | Medium | Medium-high | V1.5 |
+| Live location sharing with friends | Medium-high | High | V1.5 |
+| Signature greeting | Medium-high | Low-medium | MVP |
+| Global search + Saved | High | Medium | MVP |
+| Albums as folders, sharing per person | High | Medium | MVP |
+| Smart albums | Medium-high | Medium | V1 |
+| On this day pop-up + recap story | High | Medium | V1 |
+| Diary editor: templates & page sizes | High | Medium-high | V1 |
+| Diary infinite canvas + Scenes | Medium-high | High | V1.5 |
+| Holo card back side + flip | Medium | Low-medium | V1 |
+| Holo card tilt with phone (motion sensors) | Medium | Low | V1 |
+| Assets filter sheet + ＋ New album sheet | High | Low-medium | MVP |
+| Diary redo, layers, auto-save drafts, leave menu, My templates | High | Medium | V1 |
+| Diary video items (muted loop) | Medium | Medium | V1.5 |
+| Card Studio editor layout (pinch zoom, bottom tool panel) | High | Medium | V1 |
+| One Share flow in Assets (what → how → who → when, scheduled delivery, time-capsule links) | High | Medium | V1 |
+| Assets tab (Cards inside, tab order Calendar · Assets · Home · Map · Me) | High | Low | MVP |
+| Drag-to-close sheets, colour picker, calendar pop-up | Medium-high | Low | MVP |
+| Places world map, trip outlines, placed labels | High | Medium | V1 |
+| MapLibre map + OpenFreeMap/MapTiler tiles, Photon search, ORS routing | Medium-high | Medium-high | V1.5 |
+| Sticker sheet, custom stickers, Live stickers | High | Medium | V1 |
+| Text boxes + text editor (art, live, phrases, fonts) | High | Medium-high | V1 |
+| Draw (pencil + partial eraser), 30 shapes, item rotate/scale/duplicate | High | Medium | V1 |
+| Card Studio full 360° view with items on the faces | Medium | Medium | V1 |
+| Sticker background removal | Medium | Medium-high | V1.5 |
+| Shared live diary (two people at once) | Medium | High | V2 |
 | AI assistant/summary | Medium-high | Medium-high | V2 |
 | Theme Studio editor + import/export | High | High | V2 |
 | Themes marketplace & public card templates | Medium | High | V2+ |
@@ -742,7 +1114,7 @@ A user can create an account; set locale/timezone; create, edit and delete perso
 4. Shared spaces: free, paid or usage-limited?
 5. Media storage limits and supported video formats?
 6. Essential calendar provider integrations?
-7. **Map provider and budget:** `Dayora.docx` says Google Maps only; this blueprint allows Google Maps Platform or Mapbox. The dark 3D map style in the prototype favours a provider with 3D buildings and custom styles. *Open.*
+7. **Map provider and budget:** `Dayora.docx` says Google Maps only. *Recommendation: MapLibre with OpenFreeMap tiles while building, a paid MapTiler or Stadia plan (or self-hosted Protomaps) at launch, Photon for search and OpenRouteService for walking routes (§4.7). Google Maps or Mapbox remain the fallback if their place data is needed.* *Open.*
 8. AI provider and acceptable data-processing terms?
 9. Curated, community-published or hybrid theme and template gallery?
 10. Team size, budget and target launch date?
@@ -782,13 +1154,14 @@ The strongest differentiator is **personalised design + shared planning + meanin
 
 ## Appendix A — `.dayora` package specification
 
-One container for themes and card templates: a ZIP file with the `.dayora` extension and a `kind` field in its manifest.
+One container for themes, card templates and diary templates: a ZIP file with the `.dayora` extension and a `kind` field in its manifest.
 
 ```text
 my-package.dayora
 ├─ manifest.json
 ├─ tokens.json        (kind = theme)
 ├─ card.json          (kind = card-template)
+├─ diary.json         (kind = diary-template: paper size, background, starter items)
 ├─ assets/
 │  ├─ backgrounds/    .webp .png .jpg
 │  ├─ stickers/       .png (transparent) .svg (sanitised)
@@ -945,5 +1318,17 @@ Keep the schema and renderer packages shared so the website previews themes and 
 - expo-alternate-app-icons: https://github.com/pchalupa/expo-alternate-app-icons
 - React Bits components: https://www.reactbits.dev/components/bounce-cards · /counter · /glass-surface · /stack · /morph-slider · /holo-card · /circular-carousel · /flex-carousel · /depth-carousel (licence MIT + Commons Clause: https://github.com/DavidHDev/react-bits)
 - Expo — BlurView: https://docs.expo.dev/versions/latest/sdk/blur-view/ ; GlassEffect (iOS Liquid Glass): https://docs.expo.dev/versions/latest/sdk/glass-effect/
+- React Bits — Squish Switch: https://www.reactbits.dev/micro/squish-switch
+- React Native — Appearance / useColorScheme: https://reactnative.dev/docs/appearance
+- Expo — Camera (barcode scanning): https://docs.expo.dev/versions/latest/sdk/camera/ ; Location & background location: https://docs.expo.dev/versions/latest/sdk/location/ ; MediaLibrary: https://docs.expo.dev/versions/latest/sdk/media-library/ ; Sharing: https://docs.expo.dev/versions/latest/sdk/sharing/ ; ImagePicker: https://docs.expo.dev/versions/latest/sdk/imagepicker/ ; Contacts: https://docs.expo.dev/versions/latest/sdk/contacts/ ; Permissions guide: https://docs.expo.dev/guides/permissions/
+- react-native-view-shot: https://github.com/gre/react-native-view-shot ; react-native-qrcode-svg: https://github.com/awesomejerry/react-native-qrcode-svg
+- Apple HIG — Requesting permission: https://developer.apple.com/design/human-interface-guidelines/privacy ; Android — Request location permissions: https://developer.android.com/develop/sensors-and-location/location/permissions
+- Apple Freeform (infinite canvas): https://www.apple.com/newsroom/2022/12/apple-launches-freeform-a-powerful-new-app-designed-for-creative-collaboration/ ; App Store: https://apps.apple.com/us/app/freeform/id6443742539 ; Scenes: https://www.macrumors.com/2024/03/11/ios-18-macos-15-freeform-app-scenes/
+- Day One journal (templates, On This Day): https://apps.apple.com/us/app/day-one/id1055511498
+- React Bits — Flip Card: https://www.reactbits.dev/micro/flip-card ; Folder: https://www.reactbits.dev/components/folder ; text animations: https://www.reactbits.dev/text-animations/split-text · /blur-text · /shiny-text · /gradient-text · /text-type · /rotating-text · /scroll-velocity
+- React Native Skia: https://shopify.github.io/react-native-skia/ ; react-native-gesture-handler: https://docs.swmansion.com/react-native-gesture-handler/
+- SQLite FTS5: https://www.sqlite.org/fts5.html ; PostgreSQL full-text search: https://www.postgresql.org/docs/current/textsearch.html
+- Expo — Localization: https://docs.expo.dev/versions/latest/sdk/localization/ ; Print (PDF): https://docs.expo.dev/versions/latest/sdk/print/ ; Font: https://docs.expo.dev/versions/latest/sdk/font/
+- Yjs (CRDT for shared live diaries): https://docs.yjs.dev/
 
 *Planning note: this is a proposed blueprint. Validate current vendor capabilities, pricing, platform policies, security requirements and applicable legal obligations before implementation.*
